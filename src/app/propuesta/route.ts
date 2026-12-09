@@ -2,7 +2,7 @@ import { readFile } from 'fs/promises';
 import path from 'path';
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit } from '@/lib/validation';
-import { getClientIp, isBlocked, reportSuspicious } from '@/lib/security';
+import { countRecentByDetail, getClientIp, isBlocked, reportSuspicious } from '@/lib/security';
 import { PASSWORD_MAX, checkSession, cookieName, getPageHash, makeSession, verifyPassword } from '@/lib/privatePages';
 
 /**
@@ -47,6 +47,9 @@ export async function POST(req: NextRequest) {
   const ip = getClientIp(req.headers);
   if (await isBlocked(ip)) return redirect(req, 'espera');
   if (!checkRateLimit(`private-page:${ip}`, 8, 10 * 60_000).allowed) return redirect(req, 'espera');
+
+  // Ataque repartido entre muchas IPs: con 40 fallos en una hora se pausa el formulario para todos durante esa hora
+  if ((await countRecentByDetail('login_failed', 'clave de /propuesta', 60 * 60_000, 40)) >= 40) return redirect(req, 'espera');
 
   const form = await req.formData().catch(() => null);
   const password = String(form?.get('clave') ?? '').trim().slice(0, PASSWORD_MAX);

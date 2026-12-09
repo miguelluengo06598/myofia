@@ -32,20 +32,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: GENERIC }, { status: 400 });
   }
 
-  // Si esta cuenta es del equipo y ya tiene sus passkeys, la contraseña no sirve para entrar: ni se prueba
-  try {
-    const { data: staffProfile } = await supabaseAdmin
-      .from('profiles')
-      .select('id')
-      .ilike('email', email.replace(/[\\%_]/g, (c) => `\\${c}`))
-      .maybeSingle();
-    if (staffProfile && (await isAgencyPrincipal(supabaseAdmin, staffProfile.id)) && (await mustUsePasskey(staffProfile.id))) {
-      return NextResponse.json({ error: 'Tu cuenta entra con passkey: usa «Entrar con huella o passkey».', code: 'passkey_required' }, { status: 403 });
-    }
-  } catch {
-    /* si no se puede comprobar, se sigue con el acceso normal (el servidor protege la administración igualmente) */
-  }
-
   // Ataque repartido contra una misma cuenta (muchas IPs): pausa esa cuenta, no a la gente
   if ((await countRecentByDetail('login_failed', email, 15 * 60_000, 11)) >= 10) {
     return NextResponse.json({ error: 'Demasiados intentos. Espera 15 minutos o restablece la contraseña.' }, { status: 429 });
@@ -66,6 +52,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Demasiados intentos. Espera un momento y vuelve a probar.' }, { status: 429 });
     }
     return NextResponse.json({ error: GENERIC }, { status: 401 });
+  }
+
+  // Cuenta del equipo con sus passkeys: la contraseña sola no basta. Se comprueba después de la contraseña
+  // para no revelar a un desconocido qué emails son del equipo, y la sesión recién creada se cierra.
+  try {
+    if ((await isAgencyPrincipal(supabaseAdmin, data.user.id)) && (await mustUsePasskey(data.user.id))) {
+      await supabaseAdmin.auth.admin.signOut(data.session.access_token, 'local').catch(() => {});
+      return NextResponse.json({ error: 'Tu cuenta entra con passkey: usa «Entrar con huella o passkey».', code: 'passkey_required' }, { status: 403 });
+    }
+  } catch {
+    return NextResponse.json({ error: 'Acceso no disponible' }, { status: 503 });
   }
 
   // Entra alguien del equipo de la agencia: su IP queda registrada como de confianza (nunca se bloquea) y,

@@ -28,8 +28,8 @@ export default function TerminosPage() {
 
       <H2>3. Pago</H2>
       <p>
-        El pago se realiza a través de <strong>Stripe</strong>, una pasarela segura. {LEGAL.brand} no almacena los datos de tu tarjeta. Los pagos
-        pueden requerir autenticación reforzada (3D Secure) de tu banco.
+        La forma y los plazos de pago se indican en la propuesta aceptada o en la factura. {LEGAL.brand} no almacena datos de tarjetas
+        bancarias.
       </p>
 
       <H2>4. Suscripciones mensuales</H2>

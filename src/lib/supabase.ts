@@ -1,4 +1,5 @@
 import { createBrowserClient } from '@supabase/ssr';
+import { processLock } from '@supabase/supabase-js';
 
 // Placeholder values allow the build to succeed without env vars.
 // At runtime, real values MUST be provided via .env.local or Docker env.
@@ -16,6 +17,10 @@ export const supabase = createBrowserClient(
     auth: {
       flowType: 'pkce',
       detectSessionInUrl: true,
+      // El bloqueo entre pestañas del navegador (navigator.locks) puede quedarse colgado tras suspender
+      // el portátil o con varias pestañas abiertas, y entonces getSession/setSession no terminan nunca:
+      // el acceso se quedaba congelado. Con el bloqueo dentro de la propia pestaña no ocurre.
+      lock: processLock,
     },
     global: {
       headers: {

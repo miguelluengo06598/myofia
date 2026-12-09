@@ -9,6 +9,10 @@ const { state, mockSupabaseAdmin, sendMail } = vi.hoisted(() => {
     insertError: null as null | { code?: string; message: string },
     soldOut: false,
     inserted: null as any,
+    // Recuentos de solicitudes web en la última hora (tope global y por email)
+    hourCount: 0,
+    emailCount: 0,
+    countQueries: [] as Array<{ ilike?: [string, string] }>,
   };
 
   const mockSupabaseAdmin = {
@@ -26,6 +30,19 @@ const { state, mockSupabaseAdmin, sendMail } = vi.hoisted(() => {
       }
       // leads
       return {
+        // count queries: select('id', { count, head }).eq(...).[ilike(...)].gte(...)
+        select: () => {
+          const q: { ilike?: [string, string] } = {};
+          state.countQueries.push(q);
+          const chain: any = {
+            eq: () => chain,
+            gte: () => chain,
+            ilike: (col: string, v: string) => { q.ilike = [col, v]; return chain; },
+            then: (resolve: (v: any) => any, reject?: (e: any) => any) =>
+              Promise.resolve({ count: q.ilike ? state.emailCount : state.hourCount, error: null }).then(resolve, reject),
+          };
+          return chain;
+        },
         insert: (row: any) => {
           state.inserted = row;
           return {
@@ -44,7 +61,19 @@ const { state, mockSupabaseAdmin, sendMail } = vi.hoisted(() => {
   return { state, mockSupabaseAdmin, sendMail: vi.fn().mockResolvedValue({}) };
 });
 
+const { mockIsBlocked, mockReportSuspicious } = vi.hoisted(() => ({
+  mockIsBlocked: vi.fn(),
+  mockReportSuspicious: vi.fn(),
+}));
+
 vi.mock('@/lib/supabaseAdmin', () => ({ supabaseAdmin: mockSupabaseAdmin }));
+// Quién es el dueño del sitio se prueba en agencyAccess; aquí sale del estado del test
+vi.mock('@/lib/agencyAccess', () => ({ getSiteOwnerId: vi.fn(async () => state.owner?.id ?? null) }));
+vi.mock('@/lib/security', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/security')>()),
+  isBlocked: mockIsBlocked,
+  reportSuspicious: mockReportSuspicious,
+}));
 vi.mock('@/lib/encryption', () => ({ decrypt: (v: string) => v.replace('enc:', '') }));
 vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail }) } }));
 
@@ -71,7 +100,13 @@ beforeEach(() => {
   state.soldOut = false;
   state.insertError = null;
   state.inserted = null;
+  state.hourCount = 0;
+  state.emailCount = 0;
+  state.countQueries = [];
   sendMail.mockClear();
+  mockSupabaseAdmin.from.mockClear();
+  mockIsBlocked.mockReset().mockResolvedValue(false);
+  mockReportSuspicious.mockReset().mockResolvedValue(false);
   delete process.env.ADMIN_EMAIL;
   delete process.env.SMTP_USER;
   delete process.env.SMTP_PASS;
@@ -114,6 +149,53 @@ describe('POST /api/public/contact — web form', () => {
   it('answers 500 when the lead cannot be saved', async () => {
     state.insertError = { message: 'boom' };
     expect((await post({ name: 'A', email: 'a@b.es', message: 'hola' })).status).toBe(500);
+  });
+});
+
+// ─── Abuse limits ─────────────────────────────────────────────────────────────
+
+describe('POST /api/public/contact — abuse limits', () => {
+  const lead = { name: 'Ana', email: 'ana@tienda.es', message: 'Quiero vídeos' };
+
+  it('answers 403 to a blocked IP and saves nothing', async () => {
+    mockIsBlocked.mockResolvedValue(true);
+    const res = await post(lead);
+    expect(res.status).toBe(403);
+    expect(state.inserted).toBeNull();
+    expect(mockSupabaseAdmin.from).not.toHaveBeenCalledWith('leads');
+  });
+
+  it('answers 429 once 60 website requests arrived in the last hour', async () => {
+    state.hourCount = 60;
+    const res = await post(lead);
+    expect(res.status).toBe(429);
+    expect(state.inserted).toBeNull();
+    expect(sendMail).not.toHaveBeenCalled();
+    expect(mockReportSuspicious).toHaveBeenCalledWith(expect.objectContaining({ kind: 'rate_limited' }));
+  });
+
+  it('still accepts request number 60 (59 in the last hour)', async () => {
+    state.hourCount = 59;
+    expect((await post(lead)).status).toBe(200);
+    expect(state.inserted).not.toBeNull();
+  });
+
+  it('answers 429 once the same email sent 3 requests in the last hour', async () => {
+    state.emailCount = 3;
+    const res = await post(lead);
+    expect(res.status).toBe(429);
+    expect(state.inserted).toBeNull();
+  });
+
+  it('accepts a third request from the same email (2 in the last hour)', async () => {
+    state.emailCount = 2;
+    expect((await post(lead)).status).toBe(200);
+  });
+
+  it('counts by email case-insensitively and escapes LIKE wildcards', async () => {
+    await post({ ...lead, email: 'a_b%c@tienda.es' });
+    const emailQuery = state.countQueries.find((q) => q.ilike);
+    expect(emailQuery?.ilike).toEqual(['email', String.raw`a\_b\%c@tienda.es`]);
   });
 });
 

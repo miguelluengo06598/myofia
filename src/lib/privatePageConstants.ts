@@ -3,7 +3,7 @@
 export const PRIVATE_PAGES = { propuesta: 'Propuesta' } as const;
 export type PrivateSlug = keyof typeof PRIVATE_PAGES;
 
-export const PASSWORD_MIN = 6;
+export const PASSWORD_MIN = 10;
 export const PASSWORD_MAX = 128;
 export const SESSION_DAYS = 14;
 

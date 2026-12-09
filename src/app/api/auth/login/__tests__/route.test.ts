@@ -8,11 +8,15 @@ const m = vi.hoisted(() => ({
   report: vi.fn(),
   countByDetail: vi.fn(),
   trust: vi.fn(),
+  signOut: vi.fn(),
 }));
 
 vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ auth: { signInWithPassword: m.signIn } }) }));
 vi.mock('@/lib/supabaseAdmin', () => ({
-  supabaseAdmin: { from: () => ({ select: () => ({ ilike: () => ({ maybeSingle: async () => ({ data: m.profile() }) }) }) }) },
+  supabaseAdmin: {
+    from: () => ({ select: () => ({ ilike: () => ({ maybeSingle: async () => ({ data: m.profile() }) }) }) }),
+    auth: { admin: { signOut: m.signOut } },
+  },
 }));
 vi.mock('@/lib/agencyAccess', () => ({ isAgencyPrincipal: m.isAgency }));
 vi.mock('@/lib/passkeys', () => ({ mustUsePasskey: m.mustPasskey }));
@@ -40,6 +44,7 @@ beforeEach(() => {
   m.countByDetail.mockResolvedValue(0);
   m.report.mockResolvedValue(false);
   m.trust.mockResolvedValue({ ok: true, isNew: false });
+  m.signOut.mockResolvedValue({ error: null });
   m.signIn.mockResolvedValue({ data: { session: { access_token: 'at', refresh_token: 'rt' }, user: { id: 'u1' } }, error: null });
 });
 
@@ -50,14 +55,47 @@ describe('POST /api/auth/login (password)', () => {
     expect(await res.json()).toEqual({ access_token: 'at', refresh_token: 'rt' });
   });
 
-  it('does not even try the password of a staff account that must use passkeys', async () => {
-    m.profile.mockReturnValue({ id: 'staff-1' });
+  it('refuses the password of a staff account that must use passkeys, after checking it, and closes the new session', async () => {
     m.isAgency.mockResolvedValue(true);
     m.mustPasskey.mockResolvedValue(true);
     const res = await call(creds);
     expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({ code: 'passkey_required' });
-    expect(m.signIn).not.toHaveBeenCalled();
+    expect(m.signIn).toHaveBeenCalledTimes(1);
+    expect(m.isAgency).toHaveBeenCalledWith(expect.anything(), 'u1');
+    expect(m.mustPasskey).toHaveBeenCalledWith('u1');
+    expect(m.signOut).toHaveBeenCalledWith('at', 'local');
+    expect(m.trust).not.toHaveBeenCalled();
+  });
+
+  it('still answers 403 passkey_required when closing the session fails', async () => {
+    m.isAgency.mockResolvedValue(true);
+    m.mustPasskey.mockResolvedValue(true);
+    m.signOut.mockRejectedValue(new Error('network'));
+    const res = await call(creds);
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: 'passkey_required' });
+  });
+
+  it('gives a wrong password for a passkey staff account the normal 401, without revealing it is staff', async () => {
+    m.isAgency.mockResolvedValue(true);
+    m.mustPasskey.mockResolvedValue(true);
+    m.signIn.mockResolvedValue({ data: { session: null, user: null }, error: { message: 'Invalid login credentials' } });
+    const res = await call(creds);
+    expect(res.status).toBe(401);
+    const body = await res.json();
+    expect(body).toEqual({ error: 'Email o contraseña incorrectos' });
+    expect(m.isAgency).not.toHaveBeenCalled();
+    expect(m.mustPasskey).not.toHaveBeenCalled();
+    expect(m.signOut).not.toHaveBeenCalled();
+    expect(m.report).toHaveBeenCalledWith(expect.objectContaining({ kind: 'login_failed' }));
+  });
+
+  it('fails closed (503) when the passkey requirement cannot be checked', async () => {
+    m.isAgency.mockRejectedValue(new Error('db down'));
+    const res = await call(creds);
+    expect(res.status).toBe(503);
+    expect(await res.json()).not.toHaveProperty('access_token');
   });
 
   it('still accepts the password of staff who have not registered enough passkeys yet', async () => {

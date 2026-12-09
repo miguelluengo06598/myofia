@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getEffectiveOwnerId, canManageTeam } from '@/lib/teamUtils';
+import { getEffectiveOwnerId, canManageTeam, canManageBilling } from '@/lib/teamUtils';
 import { isValidUUID } from '@/lib/validation';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { requireAgencyPrincipal } from '@/lib/agencyAccess';
@@ -35,6 +35,11 @@ export async function DELETE(
     if (!canManageTeam(ctx.role)) {
       return NextResponse.json({ error: 'Permission denied' }, { status: 403 });
     }
+    // Nadie cambia su propio rol ni se quita a sí mismo, y solo dueño o administrador tocan a un administrador
+    const { data: target } = await supabaseAdmin.from('team_members').select('member_id, role').eq('id', id).eq('owner_id', ctx.ownerId).maybeSingle();
+    if (!target) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    if (target.member_id === user.id) return NextResponse.json({ error: 'No puedes cambiar tu propio acceso' }, { status: 403 });
+    if (target.role === 'admin' && !canManageBilling(ctx.role)) return NextResponse.json({ error: 'Permission denied' }, { status: 403 });
 
     const { data: updated, error } = await supabaseAdmin
       .from('team_members')
@@ -89,11 +94,19 @@ export async function PATCH(
     if (!canManageTeam(ctx.role)) {
       return NextResponse.json({ error: 'Permission denied' }, { status: 403 });
     }
+    // Nadie cambia su propio rol ni se quita a sí mismo, y solo dueño o administrador tocan a un administrador
+    const { data: target } = await supabaseAdmin.from('team_members').select('member_id, role').eq('id', id).eq('owner_id', ctx.ownerId).maybeSingle();
+    if (!target) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    if (target.member_id === user.id) return NextResponse.json({ error: 'No puedes cambiar tu propio acceso' }, { status: 403 });
+    if (target.role === 'admin' && !canManageBilling(ctx.role)) return NextResponse.json({ error: 'Permission denied' }, { status: 403 });
 
     const { role } = await req.json();
     const validRoles = ['member', 'manager', 'admin'];
     if (!validRoles.includes(role)) {
       return NextResponse.json({ error: 'Invalid role' }, { status: 400 });
+    }
+    if (role === 'admin' && !canManageBilling(ctx.role)) {
+      return NextResponse.json({ error: 'Solo el dueño o un administrador puede nombrar administradores' }, { status: 403 });
     }
 
     const { data: updated, error } = await supabaseAdmin

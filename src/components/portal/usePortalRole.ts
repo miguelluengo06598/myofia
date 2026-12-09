@@ -38,10 +38,10 @@ export function usePortalRole(): PortalRoleInfo {
   const [loading, setLoading] = useState(!cached);
 
   const detect = useCallback(async () => {
-    if (!user || !session?.access_token) return;
+    if (!user || !session?.access_token) { setLoading(false); return; }
     try {
       // El servidor decide quién es la agencia (dueño o equipo): el navegador no puede inventárselo
-      const res = await fetch('/api/portal/whoami', { headers: { Authorization: `Bearer ${session.access_token}` } });
+      const res = await fetch('/api/portal/whoami', { headers: { Authorization: `Bearer ${session.access_token}` }, signal: AbortSignal.timeout(15_000) });
       const data = await res.json().catch(() => ({}));
       const result: Omit<PortalRoleInfo, 'loading'> = { role: data?.isAgency === true ? 'agency' : 'free', passkeyRequired: data?.passkeyRequired === true };
       setInfo(result);

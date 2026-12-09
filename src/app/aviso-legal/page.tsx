@@ -58,7 +58,7 @@ export default function AvisoLegalPage() {
 
       <H2>6. Enlaces</H2>
       <p>
-        La Web puede contener enlaces a sitios de terceros (por ejemplo, la pasarela de pago de Stripe). El titular no controla ni responde de sus
+        La Web puede contener enlaces a sitios de terceros (por ejemplo, redes sociales). El titular no controla ni responde de sus
         contenidos ni de sus políticas.
       </p>
 

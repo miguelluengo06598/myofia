@@ -26,13 +26,13 @@ export default function PrivacidadPage() {
         </thead>
         <tbody>
           <tr>
-            <td>Atender solicitudes de propuesta y reservas de llamada</td>
-            <td>Nombre, email, teléfono, empresa, mensaje, datos de la reserva</td>
+            <td>Atender las solicitudes que nos envías desde el formulario</td>
+            <td>Nombre, email, teléfono, empresa y mensaje</td>
             <td>Medidas precontractuales a petición tuya (art. 6.1.b RGPD)</td>
           </tr>
           <tr>
-            <td>Gestionar compras, cobros, suscripciones y facturación</td>
-            <td>Nombre, email, teléfono, dirección de facturación, NIF de empresa, importe y estado del pago (los datos de tarjeta los trata solo Stripe)</td>
+            <td>Gestionar la contratación y la facturación</td>
+            <td>Nombre, email, teléfono, dirección de facturación, NIF de empresa e importes</td>
             <td>Ejecución del contrato (art. 6.1.b) y obligaciones legales fiscales y contables (art. 6.1.c)</td>
           </tr>
           <tr>
@@ -60,7 +60,6 @@ export default function PrivacidadPage() {
       <H2>3. Destinatarios y encargados del tratamiento</H2>
       <p>Solo compartimos datos con los proveedores necesarios para prestarte el servicio, con los que tenemos un contrato de encargado del tratamiento:</p>
       <ul>
-        <li><strong>Stripe Payments Europe, Ltd.</strong> — procesamiento de pagos y facturas.</li>
         <li><strong>Supabase</strong> y el proveedor de alojamiento de la Web (p. ej. Vercel) — almacenamiento de datos, hospedaje y estadísticas anónimas de visitas.</li>
         <li>Proveedor de correo electrónico transaccional — envío de avisos, facturas e invitaciones.</li>
         <li>Herramientas de comunicación que utilices para hablar con nosotros (WhatsApp, Telegram, videollamadas), bajo sus propias políticas.</li>

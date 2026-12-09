@@ -35,7 +35,7 @@ export default function Template({ children }: { children: React.ReactNode }) {
             aria-hidden="true"
           >
             <span className="font-kinetic font-black lowercase text-[#ecf2e0] text-4xl md:text-6xl tracking-tight">
-              samgpl<span style={{ color: 'var(--lime)' }}>e.</span>
+              myofi<span style={{ color: 'var(--lime)' }}>a.</span>
             </span>
           </motion.div>
         )}

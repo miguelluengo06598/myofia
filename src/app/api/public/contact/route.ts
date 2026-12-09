@@ -1,4 +1,5 @@
-import { getClientIp, reportSuspicious } from '@/lib/security';
+import { getClientIp, isBlocked, reportSuspicious } from '@/lib/security';
+import { getSiteOwnerId } from '@/lib/agencyAccess';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { checkRateLimit, isValidEmail, sanitizeString } from '@/lib/validation';
@@ -14,6 +15,7 @@ const PHONE_RE = /^[+()\d\s.-]{6,25}$/;
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req.headers);
+    if (await isBlocked(ip)) return NextResponse.json({ error: 'Acceso denegado' }, { status: 403 });
     if (!checkRateLimit(`contact:${ip}`, 5, 60 * 1000).allowed) {
       await reportSuspicious({ ip, kind: 'rate_limited', path: req.nextUrl?.pathname, userAgent: req.headers.get('user-agent') });
       return NextResponse.json({ error: 'Demasiados intentos. Espera un momento.' }, { status: 429 });
@@ -43,13 +45,22 @@ export async function POST(req: NextRequest) {
     if (phone && !PHONE_RE.test(phone)) return NextResponse.json({ error: 'Introduce un teléfono válido' }, { status: 400 });
     if (!message) return NextResponse.json({ error: 'Cuéntanos qué necesitas' }, { status: 400 });
 
-    // Una sola agencia por instalación: el perfil más antiguo es el dueño.
-    const { data: owner } = await supabaseAdmin
-      .from('profiles')
-      .select('id, business_name')
-      .order('created_at', { ascending: true })
-      .limit(1)
-      .maybeSingle();
+    // Una sola agencia por instalación (mismo criterio que el panel: SITE_OWNER_USER_ID o el perfil más antiguo).
+    const ownerId = await getSiteOwnerId(supabaseAdmin);
+    const { data: owner } = ownerId
+      ? await supabaseAdmin.from('profiles').select('id, business_name').eq('id', ownerId).maybeSingle()
+      : { data: null };
+
+    // Tope en base de datos (vale para todas las instancias del servidor): por IP y en total por hora.
+    const since = new Date(Date.now() - 3600_000).toISOString();
+    const [{ count: porHora }, { count: porEmail }] = await Promise.all([
+      supabaseAdmin.from('leads').select('id', { count: 'exact', head: true }).eq('source', 'website').gte('created_at', since),
+      supabaseAdmin.from('leads').select('id', { count: 'exact', head: true }).eq('source', 'website').ilike('email', email.replace(/[\\%_]/g, (c: string) => `\\${c}`)).gte('created_at', since),
+    ]);
+    if ((porHora ?? 0) >= 60 || (porEmail ?? 0) >= 3) {
+      await reportSuspicious({ ip, kind: 'rate_limited', path: req.nextUrl?.pathname, userAgent: req.headers.get('user-agent') });
+      return NextResponse.json({ error: 'Hemos recibido muchas solicitudes. Inténtalo de nuevo en un rato.' }, { status: 429 });
+    }
 
     if (!owner) {
       console.error('Contact form: no agency profile found to attach the lead to');

@@ -242,7 +242,8 @@ DROP POLICY IF EXISTS "Users can update own profile" ON profiles;
 CREATE POLICY "Users can update own profile" ON profiles FOR UPDATE TO authenticated USING ((SELECT auth.uid()) = id) WITH CHECK ((SELECT auth.uid()) = id);
 
 REVOKE ALL ON profiles FROM anon, authenticated;
-GRANT SELECT ON profiles TO authenticated;
+-- Todas las columnas menos la contraseña SMTP cifrada (solo la lee el servidor)
+GRANT SELECT (id, full_name, email, avatar_url, business_name, agency_logo_url, agency_smtp_host, agency_smtp_port, agency_smtp_user, agency_smtp_sender, agency_smtp_enabled, created_at, updated_at) ON profiles TO authenticated;
 GRANT UPDATE (business_name, agency_logo_url, full_name, avatar_url, updated_at) ON profiles TO authenticated;
 
 REVOKE ALL ON team_members, leads, avatars, video_requests, private_pages, passkeys, passkey_challenges,

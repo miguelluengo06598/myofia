@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
     <p style="font-size: 16px; margin-bottom: 20px;">Great news!</p>
     <p style="font-size: 15px; line-height: 1.7;">Your custom SMTP settings are working correctly. Client invitation emails will now be sent from:</p>
     <div style="background: #f3f4f6; padding: 15px; border-radius: 8px; margin: 20px 0; text-align: center;">
-      <strong style="font-size: 18px; color: #1f2937;">${profile.agency_smtp_sender}</strong>
+      <strong style="font-size: 18px; color: #1f2937;">${String(profile.agency_smtp_sender).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)}</strong>
     </div>
     <p style="font-size: 14px; color: #6b7280; margin-top: 25px; padding-top: 20px; border-top: 1px solid #e5e7eb;">
       This is a test email. If you received this, your SMTP is configured correctly.
@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
   } catch (error: any) {
     console.error('SMTP test error:', error);
     return NextResponse.json(
-      { error: `Failed to send test email: ${error.message}` },
+      { error: 'No se pudo enviar el correo de prueba. Revisa la configuración SMTP.' },
       { status: 500 }
     );
   }

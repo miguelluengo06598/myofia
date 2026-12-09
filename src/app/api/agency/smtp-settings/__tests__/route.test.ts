@@ -16,6 +16,12 @@ vi.mock('@/lib/agencyAccess', () => ({ requireAgencyPrincipal: vi.fn().mockResol
 vi.mock('@/lib/teamAccess', () => ({
   resolveEffectiveUserId: vi.fn().mockResolvedValue('user-123'),
 }));
+// Rol en el equipo: por defecto dueño (puede gestionar el SMTP); canManageBilling es la real
+const { mockGetEffectiveOwnerId } = vi.hoisted(() => ({ mockGetEffectiveOwnerId: vi.fn() }));
+vi.mock('@/lib/teamUtils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/teamUtils')>()),
+  getEffectiveOwnerId: mockGetEffectiveOwnerId,
+}));
 vi.mock('@/lib/encryption', () => ({
   encrypt: vi.fn((v: string) => `enc:${v}`),
   decrypt: vi.fn((v: string) => v.replace('enc:', '')),
@@ -80,6 +86,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockAuth({ id: 'user-123' });
   mockVerify.mockResolvedValue(true);
+  mockGetEffectiveOwnerId.mockResolvedValue({ ownerId: 'user-123', role: 'owner', isTeamMember: false });
 });
 
 // ─── GET ──────────────────────────────────────────────────────────────────────
@@ -197,7 +204,10 @@ describe('POST /api/agency/smtp-settings', () => {
 
     const res = await POST(makeReq('POST', SMTP_BODY) as any);
     expect(res.status).toBe(400);
-    expect((await res.json()).error).toContain('SMTP connection failed');
+    const { error } = await res.json();
+    expect(error).toContain('No se pudo conectar con el servidor SMTP');
+    // El error del servidor SMTP no se devuelve al cliente
+    expect(error).not.toContain('Connection refused');
   });
 
   it('returns 200 on successful SMTP save', async () => {
@@ -213,6 +223,109 @@ describe('POST /api/agency/smtp-settings', () => {
     const body = await res.json();
     expect(res.status).toBe(200);
     expect(body.success).toBe(true);
+  });
+
+  it('returns 403 for a team member without owner/admin role', async () => {
+    mockGetEffectiveOwnerId.mockResolvedValue({ ownerId: 'owner-1', role: 'member', isTeamMember: true });
+    const res = await POST(makeReq('POST', SMTP_BODY) as any);
+    expect(res.status).toBe(403);
+    expect(mockSupabaseAdmin.from).not.toHaveBeenCalled();
+    expect(mockVerify).not.toHaveBeenCalled();
+  });
+
+  it('returns 403 for a manager too (only owner/admin)', async () => {
+    mockGetEffectiveOwnerId.mockResolvedValue({ ownerId: 'owner-1', role: 'manager', isTeamMember: true });
+    const res = await POST(makeReq('POST', SMTP_BODY) as any);
+    expect(res.status).toBe(403);
+  });
+
+  it('allows an admin team member', async () => {
+    mockGetEffectiveOwnerId.mockResolvedValue({ ownerId: 'owner-1', role: 'admin', isTeamMember: true });
+    let call = 0;
+    mockSupabaseAdmin.from.mockImplementation(() => {
+      call++;
+      if (call === 1) return mockProfile({ id: 'user-123' });
+      if (call === 2) return mockSingle({ agency_smtp_enabled: false, agency_smtp_pass_encrypted: null });
+      return mockUpdate();
+    });
+    const res = await POST(makeReq('POST', SMTP_BODY) as any);
+    expect(res.status).toBe(200);
+  });
+
+  it('returns 400 when the password is omitted and the host changed (stored password is not reused)', async () => {
+    const nodemailer = (await import('nodemailer')).default as any;
+    let call = 0;
+    mockSupabaseAdmin.from.mockImplementation(() => {
+      call++;
+      if (call === 1) return mockProfile({ id: 'user-123' });
+      return mockSingle({
+        agency_smtp_enabled: true,
+        agency_smtp_pass_encrypted: 'enc:old-secret',
+        agency_smtp_host: 'smtp.example.com',
+        agency_smtp_user: 'user@example.com',
+      });
+    });
+    const { password: _, ...noPassword } = SMTP_BODY;
+    const res = await POST(makeReq('POST', { ...noPassword, host: 'smtp.attacker.test' }) as any);
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain('vuelve a escribir la contraseña');
+    expect(nodemailer.createTransport).not.toHaveBeenCalled();
+    expect(mockVerify).not.toHaveBeenCalled();
+  });
+
+  it('returns 400 when the password is omitted and the user changed', async () => {
+    const nodemailer = (await import('nodemailer')).default as any;
+    let call = 0;
+    mockSupabaseAdmin.from.mockImplementation(() => {
+      call++;
+      if (call === 1) return mockProfile({ id: 'user-123' });
+      return mockSingle({
+        agency_smtp_enabled: true,
+        agency_smtp_pass_encrypted: 'enc:old-secret',
+        agency_smtp_host: 'smtp.example.com',
+        agency_smtp_user: 'user@example.com',
+      });
+    });
+    const { password: _, ...noPassword } = SMTP_BODY;
+    const res = await POST(makeReq('POST', { ...noPassword, user: 'other@example.com' }) as any);
+    expect(res.status).toBe(400);
+    expect(nodemailer.createTransport).not.toHaveBeenCalled();
+  });
+
+  it('reuses the stored password when host and user are unchanged', async () => {
+    const nodemailer = (await import('nodemailer')).default as any;
+    let call = 0;
+    mockSupabaseAdmin.from.mockImplementation(() => {
+      call++;
+      if (call === 1) return mockProfile({ id: 'user-123' });
+      if (call === 2) return mockSingle({
+        agency_smtp_enabled: true,
+        agency_smtp_pass_encrypted: 'enc:old-secret',
+        agency_smtp_host: 'smtp.example.com',
+        agency_smtp_user: 'user@example.com',
+      });
+      return mockUpdate();
+    });
+    const { password: _, ...noPassword } = SMTP_BODY;
+    const res = await POST(makeReq('POST', noPassword) as any);
+    expect(res.status).toBe(200);
+    expect(nodemailer.createTransport).toHaveBeenCalledWith(
+      expect.objectContaining({ host: 'smtp.example.com', auth: { user: 'user@example.com', pass: 'old-secret' } }),
+    );
+  });
+
+  it('returns 400 for a port outside 25/465/587/2525', async () => {
+    const nodemailer = (await import('nodemailer')).default as any;
+    let call = 0;
+    mockSupabaseAdmin.from.mockImplementation(() => {
+      call++;
+      if (call === 1) return mockProfile({ id: 'user-123' });
+      return mockSingle({ agency_smtp_enabled: false, agency_smtp_pass_encrypted: null });
+    });
+    const res = await POST(makeReq('POST', { ...SMTP_BODY, port: 6379 }) as any);
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain('Puerto SMTP no válido');
+    expect(nodemailer.createTransport).not.toHaveBeenCalled();
   });
 });
 
@@ -235,5 +348,13 @@ describe('DELETE /api/agency/smtp-settings', () => {
     const body = await res.json();
     expect(res.status).toBe(200);
     expect(body.success).toBe(true);
+  });
+
+  it('returns 403 for a team member without owner/admin role', async () => {
+    mockGetEffectiveOwnerId.mockResolvedValue({ ownerId: 'owner-1', role: 'member', isTeamMember: true });
+    mockSupabaseAdmin.from.mockReturnValue(mockUpdate());
+    const res = await DELETE(makeReq('DELETE') as any);
+    expect(res.status).toBe(403);
+    expect(mockSupabaseAdmin.from).not.toHaveBeenCalled();
   });
 });

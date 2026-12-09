@@ -16,6 +16,13 @@ vi.mock('@/lib/agencyAccess', () => ({ requireAgencyPrincipal: vi.fn().mockResol
 // Sin equipo: el usuario actúa por sí mismo
 vi.mock('@/lib/teamAccess', () => ({ resolveEffectiveUserId: vi.fn(async (_s: unknown, id: string) => id) }));
 
+// Rol en el equipo: por defecto dueño (puede gestionar el SMTP); canManageBilling es la real
+const { mockGetEffectiveOwnerId } = vi.hoisted(() => ({ mockGetEffectiveOwnerId: vi.fn() }));
+vi.mock('@/lib/teamUtils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/teamUtils')>()),
+  getEffectiveOwnerId: mockGetEffectiveOwnerId,
+}));
+
 vi.mock('@/lib/encryption', () => ({
   encrypt: vi.fn((v: string) => `encrypted:${v}`),
   decrypt: vi.fn((v: string) => v.replace('encrypted:', '')),
@@ -67,6 +74,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockAuth({ id: 'user-123' });
   mockVerify.mockResolvedValue(true);
+  mockGetEffectiveOwnerId.mockResolvedValue({ ownerId: 'user-123', role: 'owner', isTeamMember: false });
 });
 
 // ─── POST tests ───────────────────────────────────────────────────────────────
@@ -173,7 +181,8 @@ describe('POST /api/agency/smtp-settings', () => {
     const res = await POST(makeRequest('POST', VALID_SMTP) as any);
     const body = await res.json();
     expect(res.status).toBe(400);
-    expect(body.error).toMatch(/SMTP connection failed/i);
+    expect(body.error).toMatch(/No se pudo conectar con el servidor SMTP/);
+    expect(body.error).not.toContain('Connection refused');
   });
 
   it('returns 200 and saves encrypted password on success', async () => {

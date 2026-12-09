@@ -38,10 +38,10 @@ export default function CookiesPage() {
             <td>Sesión / hasta cerrar sesión</td>
           </tr>
           <tr>
-            <td>Cookies de Stripe (<code>stripe.com</code>)</td>
-            <td>Técnica / seguridad (terceros)</td>
-            <td>Procesar el pago de forma segura y prevenir fraude en la página de pago alojada por Stripe.</td>
-            <td>Según Stripe</td>
+            <td><code>myofia_pp_propuesta</code></td>
+            <td>Técnica (propia)</td>
+            <td>Recordar que has introducido la clave de una propuesta privada, para no pedírtela en cada visita.</td>
+            <td>14 días</td>
           </tr>
           <tr>
             <td>Vercel Web Analytics</td>
