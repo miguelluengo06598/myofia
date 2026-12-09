@@ -222,21 +222,6 @@
   .reel button span { display: inline-flex; align-items: center; gap: .4rem; background: rgba(237,233,227,.14); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: .55rem .85rem; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(237,233,227,.2); transition: background .3s; }
   .reel button:hover span { background: rgba(237,233,227,.25); }
   .reel button svg { width: 12px; height: 12px; }
-  .compare-row { display: grid; gap: 3rem; align-items: center; margin-top: clamp(4rem, 8vw, 6rem); padding: clamp(1.75rem, 4vw, 3.5rem); border-radius: 1.75rem; background: linear-gradient(140deg, #141826, #0a0c13); box-shadow: inset 0 0 0 1px var(--line); }
-  .compare-row h3 { font-size: clamp(1.9rem, 3.4vw, 2.8rem); margin-bottom: 1rem; }
-  .compare-row p { color: var(--soft); font-weight: 300; max-width: 28rem; }
-  .compare-box { position: relative; aspect-ratio: 480 / 854; overflow: hidden; border-radius: 1.4rem; background: #0b0e15; max-width: 17rem; width: 100%; margin-inline: auto; box-shadow: 0 50px 100px -40px rgba(0,0,0,.95), 0 0 0 1px var(--line-2); }
-  .compare-box video { position: absolute; top: 0; height: 100%; width: 200%; max-width: none; object-fit: cover; }
-  .compare-box .v-real { left: -100%; }
-  .compare-box .v-render { left: 0; }
-  .compare-top { position: absolute; inset: 0; clip-path: inset(0 50% 0 0); }
-  .compare-label { position: absolute; top: .9rem; z-index: 2; font-size: .75rem; padding: .35rem .65rem; border-radius: 999px; background: rgba(7,9,15,.6); backdrop-filter: blur(8px); color: var(--text); pointer-events: none; }
-  .compare-label.l { left: .9rem; } .compare-label.r { right: .9rem; color: var(--gold-soft); }
-  .compare-line { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: var(--text); pointer-events: none; }
-  .compare-knob { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 44px; height: 44px; border-radius: 50%; background: rgba(7,9,15,.55); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px var(--text); color: var(--text); display: flex; align-items: center; justify-content: center; }
-  .compare-knob svg { width: 18px; height: 18px; }
-  .compare-range { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
-  .compare-range:focus-visible ~ .compare-line .compare-knob { outline: 1.5px solid var(--gold); outline-offset: 4px; }
 
   /* ===== 06 COURSE ===== */
   .course { background: radial-gradient(120% 80% at 50% 0%, #1a1408 0%, var(--bg) 60%); }
@@ -250,10 +235,10 @@
   .proof-tag { justify-self: start; font-size: .78rem; font-weight: 500; background: #e8622c; color: #fff; padding: .35rem .65rem; border-radius: .35rem; }
   .proof p { color: var(--soft); font-weight: 300; }
   .proof b { color: var(--text); font-weight: 500; }
-  .series { margin-top: 2.5rem; }
-  .series h3 { font-size: 1.35rem; letter-spacing: -0.02em; margin-bottom: .4rem; }
-  .series > p { color: var(--soft); font-weight: 300; max-width: 38rem; }
-  .series-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 13.5rem)); gap: 1.25rem; margin-top: 1.5rem; }
+  .series { margin-top: clamp(4rem, 8vw, 6rem); text-align: center; }
+  .series h3 { font-size: clamp(1.9rem, 3.4vw, 2.8rem); letter-spacing: -0.03em; margin-bottom: .75rem; }
+  .series > p { color: var(--soft); font-weight: 300; max-width: 34rem; margin-inline: auto; }
+  .series-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 15rem)); gap: clamp(1rem, 3vw, 2.5rem); justify-content: center; margin-top: 2.25rem; }
   .lesson .phone { margin-bottom: .9rem; }
   .lesson small { display: block; color: var(--gold); font-size: .78rem; font-weight: 500; margin-bottom: .2rem; }
   .lesson b { display: block; color: var(--text); font-weight: 500; font-size: .98rem; line-height: 1.3; }
@@ -343,8 +328,7 @@
     .steps-grid { grid-template-columns: repeat(4, 1fr); column-gap: 2.5rem; }
     .anatomy-grid { grid-template-columns: .85fr 1.15fr; gap: 6rem; }
     .course-grid { grid-template-columns: 1.15fr .85fr; gap: 5rem; }
-    .compare-row { grid-template-columns: 1.3fr .7fr; }
-  }
+    }
   @media (max-width: 47.99rem) {
     .bar-mid { display: none; }
   }
@@ -406,9 +390,9 @@
           </div>
         </div>
         <div class="fan" aria-hidden="true">
-          <div class="phone"><div class="screen"><video data-src="reel-realista.mp4" data-poster="reel-realista.jpg" muted loop playsinline preload="none"></video></div></div>
-          <div class="phone"><div class="screen"><video data-src="reel-locucion.mp4" data-poster="reel-locucion.jpg" muted loop playsinline preload="none"></video></div></div>
-          <div class="phone"><div class="screen"><video data-src="reel-3d.mp4" data-poster="reel-3d.jpg" muted loop playsinline preload="none"></video></div></div>
+          <div class="phone"><div class="screen"><video data-src="reel-b.mp4" data-poster="reel-b.jpg" muted loop playsinline preload="none"></video></div></div>
+          <div class="phone"><div class="screen"><video data-src="reel-c.mp4" data-poster="reel-c.jpg" muted loop playsinline preload="none"></video></div></div>
+          <div class="phone"><div class="screen"><video data-src="reel-a.mp4" data-poster="reel-a.jpg" muted loop playsinline preload="none"></video></div></div>
           <span class="glass glass-a"><i></i>1 grabación de 58 min</span>
           <span class="glass glass-b"><i></i>12 reels y un curso</span>
         </div>
@@ -423,8 +407,8 @@
 
   <div class="marquee" aria-hidden="true">
     <div class="marquee-track">
-      <span>Reels verticales</span><span>Cursos online</span><span>Animación 3D</span><span>Vídeo realista con IA</span><span>Locución con IA</span><span>Subtítulos de marca</span>
-      <span>Reels verticales</span><span>Cursos online</span><span>Animación 3D</span><span>Vídeo realista con IA</span><span>Locución con IA</span><span>Subtítulos de marca</span>
+      <span>Reels verticales</span><span>Cursos online</span><span>Escenas a medida</span><span>Imagen cinematográfica</span><span>Locución profesional</span><span>Subtítulos de marca</span>
+      <span>Reels verticales</span><span>Cursos online</span><span>Escenas a medida</span><span>Imagen cinematográfica</span><span>Locución profesional</span><span>Subtítulos de marca</span>
     </div>
   </div>
 
@@ -492,15 +476,15 @@
 
         <div class="outs">
           <div class="out" style="transition-delay:.2s">
-            <div class="phone"><div class="screen"><video data-src="reel-3d.mp4" data-poster="reel-3d.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></div></div>
+            <div class="phone"><div class="screen"><video data-src="reel-a.mp4" data-poster="reel-a.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></div></div>
             <div class="out-meta"><b><em>1</em>La idea principal</b><small>03:31 – 06:20 · 42 s</small></div>
           </div>
           <div class="out" style="transition-delay:.4s">
-            <div class="phone"><div class="screen"><video data-src="reel-realista.mp4" data-poster="reel-realista.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></div></div>
+            <div class="phone"><div class="screen"><video data-src="reel-b.mp4" data-poster="reel-b.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></div></div>
             <div class="out-meta"><b><em>2</em>El caso real</b><small>15:46 – 19:16 · 46 s</small></div>
           </div>
           <div class="out" style="transition-delay:.6s">
-            <div class="phone"><div class="screen"><video data-src="reel-locucion.mp4" data-poster="reel-locucion.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></div></div>
+            <div class="phone"><div class="screen"><video data-src="reel-c.mp4" data-poster="reel-c.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></div></div>
             <div class="out-meta"><b><em>3</em>El dato que sorprende</b><small>33:52 – 36:47 · 38 s</small></div>
           </div>
         </div>
@@ -525,7 +509,7 @@
         </div>
         <div class="step rv d2">
           <div class="n">iii.</div>
-          <div><h3>Montamos cada reel</h3><p>Formato vertical, subtítulos de marca, música y gráficos. Si hace falta, animación 3D o locución con IA.</p><span class="when">Días 3–6</span></div>
+          <div><h3>Montamos cada reel</h3><p>Formato vertical, subtítulos de marca, música y gráficos. Si hace falta, escenas propias y locución.</p><span class="when">Días 3–6</span></div>
         </div>
         <div class="step rv d3">
           <div class="n">iv.</div>
@@ -539,7 +523,7 @@
   <section class="anatomy">
     <div class="wrap anatomy-grid">
       <div class="anatomy-stage" id="anatomy">
-        <div class="phone"><div class="screen"><video data-src="reel-realista.mp4" data-poster="reel-realista.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></div></div>
+        <div class="phone"><div class="screen"><video data-src="reel-b.mp4" data-poster="reel-b.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></div></div>
         <span class="pin pin-1"><i>1</i>Gancho en 3 s</span>
         <span class="pin pin-2"><i>2</i>Subtítulos de marca</span>
         <span class="pin pin-3"><i>3</i>Imagen de apoyo</span>
@@ -552,7 +536,7 @@
         <ol class="alist">
           <li class="rv"><i>1</i><div><b>Gancho en los tres primeros segundos</b><span>Empezamos por la frase más fuerte, aunque en el vídeo original llegue al final.</span></div></li>
           <li class="rv"><i>2</i><div><b>Subtítulos con vuestra marca</b><span>La mayoría ve los reels sin sonido. Tipografía y colores vuestros, palabra a palabra.</span></div></li>
-          <li class="rv"><i>3</i><div><b>Imagen de apoyo</b><span>Animación 3D o planos realistas con IA cuando la cámara fija se queda corta.</span></div></li>
+          <li class="rv"><i>3</i><div><b>Imagen de apoyo</b><span>Escenas creadas para vuestro contenido cuando la cámara fija se queda corta.</span></div></li>
           <li class="rv"><i>4</i><div><b>Una sola llamada a la acción</b><span>Ver el vídeo completo, apuntarse al curso o escribiros. Una, no tres.</span></div></li>
         </ol>
       </div>
@@ -569,19 +553,10 @@
       </div>
       <div class="styles-grid" id="reels"></div>
 
-      <div class="compare-row rv">
-        <div>
-          <h3>Del render al realismo, <em>en la misma toma</em></h3>
-          <p>Siempre partimos de una escena 3D. Así controlamos cámara, encuadre y colores, y después decidimos cuánto realismo añadimos. Arrastra la línea para comparar.</p>
-        </div>
-        <div class="compare-box" id="compare">
-          <video class="v-real" data-src="antes-despues.mp4" data-poster="antes-despues.jpg" muted loop playsinline preload="none" aria-hidden="true"></video>
-          <div class="compare-top"><video class="v-render" data-src="antes-despues.mp4" data-poster="antes-despues.jpg" muted loop playsinline preload="none" aria-hidden="true"></video></div>
-          <span class="compare-label l">Render 3D</span>
-          <span class="compare-label r">Realista con IA</span>
-          <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Comparar render 3D y resultado realista con IA">
-          <div class="compare-line"><div class="compare-knob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></div></div>
-        </div>
+      <div class="series rv">
+        <h3>La misma serie, <em>otras dos lecciones</em></h3>
+        <p>Mismo estilo, misma voz y la misma marca en todos los reels, para que la serie se reconozca a primera vista.</p>
+        <div class="series-grid" id="serie"></div>
       </div>
     </div>
   </section>
@@ -597,7 +572,7 @@
 
       <ol class="flow rv" aria-label="Del vídeo al curso">
         <li><small>Partimos de</small><b>1 vídeo</b><span>Vuestra charla, webinar o pódcast, tal cual.</span></li>
-        <li><small>Lo convertimos en</small><b>5–15 lecciones</b><span>Cortas, ordenadas y completadas con locución IA y animación 3D.</span></li>
+        <li><small>Lo convertimos en</small><b>5–15 lecciones</b><span>Cortas, ordenadas y completadas con locución y escenas propias.</span></li>
         <li><small>Y de cada lección</small><b>Reels que venden el curso</b><span>Cada lección deja varios reels que llevan a la inscripción.</span></li>
       </ol>
 
@@ -606,11 +581,6 @@
         <p><b>Ya lo habéis visto en esta propuesta.</b> Los reels de ejemplo son la primera lección de un mini-curso de siete, «Eventos que transforman ciudades». De un mismo material salen a la vez el curso y los reels que lo promocionan.</p>
       </div>
 
-      <div class="series rv">
-        <h3>Otras dos lecciones de la misma serie</h3>
-        <p>Mismo estilo, misma voz y la misma marca en todos los reels, para que la serie se reconozca a primera vista.</p>
-        <div class="series-grid" id="serie"></div>
-      </div>
 
       <div class="course-grid">
         <div class="syllabus rv">
@@ -622,7 +592,7 @@
             <summary><span class="m">I</span><span class="t">Fundamentos</span><span class="d">22 min</span></summary>
             <ul>
               <li>Por qué importa <em>vuestro vídeo</em></li>
-              <li>Los tres conceptos clave <em>animación 3D</em></li>
+              <li>Los tres conceptos clave <em>animación</em></li>
               <li>Errores habituales <em>vuestro vídeo</em></li>
             </ul>
           </details>
@@ -631,7 +601,7 @@
             <ul>
               <li>Paso 1: preparar <em>vuestro vídeo</em></li>
               <li>Paso 2: ejecutar <em>vuestro vídeo</em></li>
-              <li>Paso 3: medir <em>locución IA</em></li>
+              <li>Paso 3: medir <em>locución</em></li>
               <li>Plantilla descargable <em>material extra</em></li>
             </ul>
           </details>
@@ -639,15 +609,15 @@
             <summary><span class="m">III</span><span class="t">Casos reales</span><span class="d">28 min</span></summary>
             <ul>
               <li>Caso 1 <em>vuestro vídeo</em></li>
-              <li>Caso 2 <em>realista con IA</em></li>
+              <li>Caso 2 <em>escena realista</em></li>
               <li>Preguntas del público <em>vuestro vídeo</em></li>
             </ul>
           </details>
           <details class="mod">
             <summary><span class="m">IV</span><span class="t">Ponerlo en práctica</span><span class="d">20 min</span></summary>
             <ul>
-              <li>Ejercicio guiado <em>locución IA</em></li>
-              <li>Resumen final <em>animación 3D</em></li>
+              <li>Ejercicio guiado <em>locución</em></li>
+              <li>Resumen final <em>animación</em></li>
               <li>Test y certificado <em>material extra</em></li>
             </ul>
           </details>
@@ -660,11 +630,11 @@
           </div>
           <div class="add rv">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7v6M16 7v6M4 10v2M20 10v2M9 21h6"/></svg>
-            <div><b>Completamos con locución IA</b><span>Lo que no se dijo en el vídeo lo grabamos con una voz natural en español. Si queréis, con la vuestra.</span></div>
+            <div><b>Completamos con locución</b><span>Lo que no se dijo en el vídeo lo grabamos con una voz natural en español. Si queréis, con la vuestra.</span></div>
           </div>
           <div class="add rv">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7l9 5 9-5-9-5ZM3 17l9 5 9-5M3 12l9 5 9-5"/></svg>
-            <div><b>Explicamos con animación</b><span>Los conceptos difíciles se entienden mejor con un esquema animado o un modelo 3D que con una diapositiva.</span></div>
+            <div><b>Explicamos con animación</b><span>Los conceptos difíciles se entienden mejor con un esquema animado o una escena a medida que con una diapositiva.</span></div>
           </div>
           <div class="add rv">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H4zM8 20h8M12 16v4"/></svg>
@@ -705,8 +675,8 @@
           <ul>
             <li>4 vídeos al mes, unos 30 reels</li>
             <li>Calendario de publicación</li>
-            <li>3D o realismo IA en los reels clave</li>
-            <li>Locución con IA cuando haga falta</li>
+            <li>Escenas a medida en los reels clave</li>
+            <li>Locución cuando haga falta</li>
             <li>Informe mensual de qué funcionó</li>
           </ul>
           <a class="btn btn-gold" href="#empezar">Empezar así</a>
@@ -718,7 +688,7 @@
           <ul>
             <li>Temario a partir de vuestros vídeos</li>
             <li>Lecciones de 5 a 10 minutos</li>
-            <li>Locución IA y animaciones</li>
+            <li>Locución y animaciones</li>
             <li>Material descargable</li>
             <li>Listo para vuestra plataforma</li>
           </ul>
@@ -757,7 +727,7 @@
 <footer>
   <div class="wrap">
     <a class="logo" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="20" cy="12.5" r="4.5" fill="#f2a23a"/></svg><span>myofia</span></a>
-    <span>Vídeo 3D, IA y locución · Propuesta confidencial</span>
+    <span>Reels, cursos y contenido de marca · Propuesta confidencial</span>
   </div>
 </footer>
 
@@ -778,14 +748,14 @@
 
   /* three realism styles (same scene, three levels) */
   var styles = [
-    { f: "reel-3d", lvl: 1, t: "3D estilizado",
-      d: "Render 3D limpio, con vuestros colores y tipografía. Todo es gráfico y se controla al detalle.",
+    { f: "reel-a", lvl: 1, t: "Gráfico",
+      d: "Imagen limpia, con vuestros colores y tipografía. Todo se controla al detalle.",
       u: "explicar conceptos, datos, procesos o producto." },
-    { f: "reel-realista", lvl: 2, t: "3D cinematográfico",
-      d: "La misma escena 3D con luz, texturas y cámara de cine. Se nota que es 3D, con acabado premium.",
+    { f: "reel-b", lvl: 2, t: "Cinematográfico",
+      d: "La misma escena con luz, texturas y cámara de cine. Acabado premium.",
       u: "imagen de marca, presentaciones y lanzamientos." },
-    { f: "reel-locucion", lvl: 3, t: "Realista con IA",
-      d: "Partimos del 3D y lo convertimos con IA en imagen que parece rodada: personas, luz natural y ambiente.",
+    { f: "reel-c", lvl: 3, t: "Realista",
+      d: "Imagen que parece rodada: personas, luz natural y ambiente.",
       u: "emoción, anuncios y escenas caras de rodar." }
   ];
   var play = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
@@ -851,16 +821,6 @@
     });
   }, { rootMargin: "150px 0px" });
   document.querySelectorAll("video[data-src]").forEach(function (v) { vio.observe(v); });
-
-  /* comparison slider */
-  var box = document.getElementById("compare");
-  var vReal = box.querySelector(".v-real"), vRender = box.querySelector(".v-render");
-  vReal.addEventListener("timeupdate", function () { if (Math.abs(vRender.currentTime - vReal.currentTime) > 0.15) vRender.currentTime = vReal.currentTime; });
-  var top = box.querySelector(".compare-top"), line = box.querySelector(".compare-line"), range = box.querySelector(".compare-range");
-  range.addEventListener("input", function () {
-    top.style.clipPath = "inset(0 " + (100 - range.value) + "% 0 0)";
-    line.style.left = range.value + "%";
-  });
 
   /* nav + progress */
   var bar = document.getElementById("bar"), prog = document.getElementById("progress");
