@@ -250,6 +250,13 @@
   .proof-tag { justify-self: start; font-size: .78rem; font-weight: 500; background: #e8622c; color: #fff; padding: .35rem .65rem; border-radius: .35rem; }
   .proof p { color: var(--soft); font-weight: 300; }
   .proof b { color: var(--text); font-weight: 500; }
+  .series { margin-top: 2.5rem; }
+  .series h3 { font-size: 1.35rem; letter-spacing: -0.02em; margin-bottom: .4rem; }
+  .series > p { color: var(--soft); font-weight: 300; max-width: 38rem; }
+  .series-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 13.5rem)); gap: 1.25rem; margin-top: 1.5rem; }
+  .lesson .phone { margin-bottom: .9rem; }
+  .lesson small { display: block; color: var(--gold); font-size: .78rem; font-weight: 500; margin-bottom: .2rem; }
+  .lesson b { display: block; color: var(--text); font-weight: 500; font-size: .98rem; line-height: 1.3; }
   .course-grid { display: grid; gap: 3rem; margin-top: clamp(3.5rem, 7vw, 5rem); align-items: start; }
   .syllabus { border-radius: 1.75rem; padding: clamp(1.4rem, 3vw, 2.25rem); background: var(--card); box-shadow: inset 0 0 0 1px var(--line), 0 60px 120px -60px rgba(242,162,58,.25); }
   .syl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; padding-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
@@ -595,8 +602,14 @@
       </ol>
 
       <div class="proof rv">
-        <span class="proof-tag">Mini-curso 3x3 · 1/5</span>
-        <p><b>Ya lo habéis visto en esta propuesta.</b> Los reels de ejemplo son la primera lección de un mini-curso de cinco, «Eventos que transforman ciudades». De un mismo material salen a la vez el curso y los reels que lo promocionan.</p>
+        <span class="proof-tag">Mini-curso 3x3 · 7 lecciones</span>
+        <p><b>Ya lo habéis visto en esta propuesta.</b> Los reels de ejemplo son la primera lección de un mini-curso de siete, «Eventos que transforman ciudades». De un mismo material salen a la vez el curso y los reels que lo promocionan.</p>
+      </div>
+
+      <div class="series rv">
+        <h3>Otras dos lecciones de la misma serie</h3>
+        <p>Mismo estilo, misma voz y la misma marca en todos los reels, para que la serie se reconozca a primera vista.</p>
+        <div class="series-grid" id="serie"></div>
       </div>
 
       <div class="course-grid">
@@ -785,7 +798,16 @@
       '<div class="style-body"><div class="style-top"><span class="lvl">Nivel ' + r.lvl + '</span><span class="meter" role="img" aria-label="Realismo ' + r.lvl + ' de 3">' + meter + '</span></div>' +
       '<h3>' + r.t + '</h3><p>' + r.d + '</p><p class="use"><b>Ideal para</b> ' + r.u + '</p></div></article>';
   }).join("");
-  grid.addEventListener("click", function (e) {
+  var serie = [
+    { f: "serie-6", n: "Lección 6 de 7", t: "No hace falta ser una federación para montarlo" },
+    { f: "serie-7", n: "Lección 7 de 7", t: "¿Por qué España no apuesta por el 3x3?" }
+  ];
+  document.getElementById("serie").innerHTML = serie.map(function (r) {
+    return '<div class="lesson"><div class="reel"><div class="phone"><div class="screen"><img src="' + base + r.f + '.jpg" alt="Reel de la lección: ' + r.t + '" loading="lazy">' +
+      '<button type="button" data-reel="' + r.f + '" aria-label="Reproducir con sonido: ' + r.t + '"><span>' + play + 'Ver con sonido</span></button></div></div></div>' +
+      '<small>' + r.n + '</small><b>' + r.t + '</b></div>';
+  }).join("");
+  document.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-reel]"); if (!b) return;
     var f = b.dataset.reel;
     b.parentNode.innerHTML = '<video src="' + base + f + '.mp4" poster="' + base + f + '.jpg" controls autoplay playsinline></video>';
