@@ -15,17 +15,14 @@ const BASE: Record<LeadStatus, Omit<StatusMeta, 'label'>> = {
   lost: { badgeClass: 'bg-gray-800/30 text-gray-400 border border-gray-700', dotColor: 'bg-gray-500' },
 };
 
-const REQUEST_LABELS: Record<LeadStatus, string> = { new: 'Nuevo', contacted: 'Contactado', won: 'Ganado', lost: 'Perdido' };
-// Same pipeline, worded for a scheduled call
-const CALL_LABELS: Record<LeadStatus, string> = { new: 'Agendada', contacted: 'Realizada', won: 'Ganada', lost: 'Cancelada' };
+const LABELS: Record<LeadStatus, string> = { new: 'Nueva', contacted: 'Contactada', won: 'Ganada', lost: 'Descartada' };
 
-export function statusMeta(status: LeadStatus, kind: Lead['kind'] = 'proposal'): StatusMeta {
-  return { ...BASE[status], label: (kind === 'call' ? CALL_LABELS : REQUEST_LABELS)[status] };
+export function statusMeta(status: LeadStatus): StatusMeta {
+  return { ...BASE[status], label: LABELS[status] };
 }
 
-export function statusOptions(kind: Lead['kind']): { value: LeadStatus; label: string }[] {
-  const labels = kind === 'call' ? CALL_LABELS : REQUEST_LABELS;
-  return (Object.keys(labels) as LeadStatus[]).map((value) => ({ value, label: labels[value] }));
+export function statusOptions(): { value: LeadStatus; label: string }[] {
+  return (Object.keys(LABELS) as LeadStatus[]).map((value) => ({ value, label: LABELS[value] }));
 }
 
 export function timeAgo(dateStr: string): string {

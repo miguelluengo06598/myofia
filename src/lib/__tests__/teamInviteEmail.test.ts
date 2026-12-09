@@ -3,10 +3,10 @@ import { teamInviteEmail } from '../emailTemplates';
 
 describe('teamInviteEmail', () => {
   it('is in Spanish, carries the invite link and the role', () => {
-    const m = teamInviteEmail({ ownerName: 'Miguel', role: 'admin', inviteUrl: 'https://samgple.com/invite/accept-team?token=tm_abc' });
-    expect(m.subject).toBe('Miguel te ha invitado al equipo de samgple');
+    const m = teamInviteEmail({ ownerName: 'Miguel', role: 'admin', inviteUrl: 'https://myofia.com/invite/accept-team?token=tm_abc' });
+    expect(m.subject).toBe('Miguel te ha invitado al equipo de myofia');
     expect(m.html).toContain('administrador');
-    expect(m.html).toContain('https://samgple.com/invite/accept-team?token=tm_abc');
+    expect(m.html).toContain('https://myofia.com/invite/accept-team?token=tm_abc');
     expect(m.text).toContain('tm_abc');
     expect(m.html + m.text).not.toMatch(/Join Team/i);
   });

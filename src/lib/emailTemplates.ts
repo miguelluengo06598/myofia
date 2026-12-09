@@ -1,4 +1,3 @@
-import { formatCallDate, formatCallTime } from '@/lib/booking';
 import { whatsappDigits } from '@/lib/contact';
 
 /**
@@ -141,15 +140,6 @@ function chips(items: string[]): string {
     .join('');
 }
 
-const UTM_LABELS: Record<string, string> = {
-  utm_source: 'Fuente',
-  utm_medium: 'Medio',
-  utm_campaign: 'Campaña',
-  utm_content: 'Anuncio',
-  utm_term: 'Término',
-  fbclid: 'Click de Meta',
-};
-
 /* ── Lead ────────────────────────────────────────────────────────────────── */
 
 export interface LeadMailData {
@@ -158,42 +148,15 @@ export interface LeadMailData {
   phone?: string | null;
   company?: string | null;
   message: string;
-  kind: 'call' | 'proposal';
-  source: 'website' | 'landing' | 'stripe';
-  callAt?: Date | null;
-  answers?: { needs?: string[]; budget?: string; timeline?: string } | null;
-  pack?: { website?: string; product?: string; runs_ads?: string } | null;
-  utm?: Record<string, string> | null;
 }
 
 export function leadEmail(lead: LeadMailData, opts: EmailOptions): RenderedEmail {
-  const brand = opts.brand || 'samgple';
+  const brand = opts.brand || 'myofia';
   const receivedAt = opts.receivedAt || new Date();
-  const isCall = lead.kind === 'call' && !!lead.callAt;
-  const isPack = !!lead.pack;
   const who = lead.company ? `${lead.name} (${lead.company})` : lead.name;
-  const when = isCall ? `${formatCallDate(lead.callAt!)} · ${formatCallTime(lead.callAt!)}` : '';
-
-  const subject = isCall
-    ? `Nueva llamada agendada — ${who} · ${when}`
-    : isPack
-      ? `Nuevo lead del Pack de Bienvenida — ${who}`
-      : lead.source === 'landing'
-        ? `Nuevo lead de la landing — ${who}`
-        : `Nueva propuesta solicitada — ${who}`;
-
-  const tone: Tone = isCall ? 'call' : isPack ? 'pack' : 'lead';
-  const badge = isCall ? 'Llamada agendada' : isPack ? 'Pack de Bienvenida · 20 €' : lead.source === 'landing' ? 'Lead de la landing' : 'Propuesta desde la web';
-
-  const preheader = isCall
-    ? `${when} (hora de Madrid) · ${lead.phone || lead.email || 'sin contacto'}`
-    : `${lead.phone || lead.email || 'Sin contacto'} · ${lead.message.replace(/\s+/g, ' ').slice(0, 90)}`;
-
-  const highlightHtml = isCall
-    ? highlight('Cuándo', formatCallDate(lead.callAt!, { withYear: true }), `${formatCallTime(lead.callAt!)} · hora de Madrid · 30 minutos`, 'call')
-    : isPack
-      ? highlight('Pedido', 'Pack de Bienvenida · 20 € (IVA incluido)', 'Ha rellenado el formulario y pasa al pago con Stripe. Si paga, te llega otro aviso de compra.', 'pack')
-      : '';
+  const subject = `Nueva solicitud desde la web — ${who}`;
+  const badge = 'Solicitud desde la web';
+  const preheader = `${lead.phone || lead.email || 'Sin contacto'} · ${lead.message.replace(/\s+/g, ' ').slice(0, 90)}`;
 
   const digits = whatsappDigits(lead.phone);
   const buttons = [
@@ -207,120 +170,35 @@ export function leadEmail(lead: LeadMailData, opts: EmailOptions): RenderedEmail
     lead.phone ? row('Teléfono', `<a href="tel:${esc(lead.phone.replace(/[^\d+]/g, ''))}" style="color:${C.button};font-weight:700;text-decoration:none;">${esc(lead.phone)}</a>`) : '',
     lead.email ? row('Email', `<a href="mailto:${esc(lead.email)}" style="color:${C.button};text-decoration:none;">${esc(lead.email)}</a>`) : '',
     lead.company ? row('Empresa', esc(lead.company)) : '',
-    lead.pack?.website ? row('Web o tienda', esc(lead.pack.website)) : '',
-    lead.pack?.product ? row('Producto', esc(lead.pack.product)) : '',
-    lead.pack?.runs_ads ? row('¿Hace anuncios?', esc(lead.pack.runs_ads)) : '',
-    lead.answers?.needs?.length ? row('Necesita', chips(lead.answers.needs)) : '',
-    lead.answers?.budget ? row('Presupuesto', esc(lead.answers.budget)) : '',
-    lead.answers?.timeline ? row('Cuándo empezar', esc(lead.answers.timeline)) : '',
   ].join('');
-
-  const utmEntries = Object.entries(lead.utm || {});
-  const extra =
-    (isPack ? '' : messageBlock(isCall ? 'Mensaje' : lead.source === 'landing' ? '¿Qué le interesa?' : 'Mensaje', lead.message)) +
-    (utmEntries.length
-      ? `<div style="margin-top:22px;font:400 13px/1.6 ${FONT};color:${C.muted};"><strong style="color:${C.ink};">Origen del anuncio:</strong> ${utmEntries
-          .map(([k, v]) => `${esc(UTM_LABELS[k] || k)}: ${esc(v)}`)
-          .join(' · ')}</div>`
-      : '');
 
   const html = layout({
     brand,
     preheader,
     badge,
-    tone,
+    tone: 'lead',
     title: lead.name,
     subtitle: lead.company && lead.company !== lead.name ? lead.company : undefined,
-    highlightHtml,
+    highlightHtml: '',
     buttons,
     panelUrl: opts.panelUrl,
     rowsHtml: rows,
-    extraHtml: extra,
+    extraHtml: messageBlock('Mensaje', lead.message),
     receivedAt,
   });
 
   const text = [
     `${badge.toUpperCase()} — ${who}`,
-    isCall ? `Llamada: ${formatCallDate(lead.callAt!, { withYear: true })} a las ${formatCallTime(lead.callAt!)} (hora de Madrid, 30 min)` : '',
-    isPack ? 'Pedido: Pack de Bienvenida · 20 € (IVA incluido). Pasa al pago con Stripe.' : '',
     '',
     `Nombre: ${lead.name}`,
     lead.phone ? `Teléfono: ${lead.phone}` : '',
     lead.email ? `Email: ${lead.email}` : '',
     lead.company ? `Empresa: ${lead.company}` : '',
-    lead.answers?.needs?.length ? `Necesita: ${lead.answers.needs.join(', ')}` : '',
-    lead.answers?.budget ? `Presupuesto: ${lead.answers.budget}` : '',
-    lead.answers?.timeline ? `Cuándo empezar: ${lead.answers.timeline}` : '',
     '',
     lead.message,
-    utmEntries.length ? `\nOrigen del anuncio: ${utmEntries.map(([k, v]) => `${k}=${v}`).join(' · ')}` : '',
     '',
     digits.length >= 8 ? `WhatsApp: https://wa.me/${digits}` : '',
     `Panel: ${opts.panelUrl}`,
-  ]
-    .filter((l, i, arr) => l !== '' || (arr[i - 1] !== '' && i > 0))
-    .join('\n');
-
-  return { subject, html, text };
-}
-
-/* ── Compra ──────────────────────────────────────────────────────────────── */
-
-export interface PurchaseMailData {
-  packName: string;
-  amountEur: number;
-  monthly: boolean;
-  livemode: boolean;
-  customerName?: string | null;
-  customerEmail?: string | null;
-  customerPhone?: string | null;
-  stripeUrl?: string | null;
-}
-
-export function purchaseEmail(p: PurchaseMailData, opts: EmailOptions): RenderedEmail {
-  const brand = opts.brand || 'samgple';
-  const amount = `${p.amountEur.toLocaleString('es-ES')} €`;
-  const title = p.customerName || p.customerEmail || 'Cliente de Stripe';
-  const subject = `Nueva compra — ${p.packName} · ${amount} (IVA incluido)${p.livemode ? '' : ' [prueba]'}`;
-
-  const digits = whatsappDigits(p.customerPhone);
-  const buttons = [
-    button(opts.panelUrl, 'Abrir en el panel', true),
-    p.stripeUrl ? button(p.stripeUrl, 'Ver el pago en Stripe', false) : '',
-    digits.length >= 8 ? button(`https://wa.me/${digits}`, 'Escribir por WhatsApp', false) : '',
-    p.customerEmail ? button(`mailto:${p.customerEmail}`, 'Escribir por email', false) : '',
-  ].join('');
-
-  const html = layout({
-    brand,
-    preheader: `${amount} (IVA incluido) · ${p.packName}`,
-    badge: p.livemode ? 'Compra pagada' : 'Compra de prueba',
-    tone: 'paid',
-    title,
-    subtitle: 'Ha pagado en Stripe',
-    highlightHtml: highlight('Pagado', `${amount}${p.monthly ? ' al mes' : ''}`, `${p.packName} · IVA incluido`, 'paid'),
-    buttons,
-    panelUrl: opts.panelUrl,
-    rowsHtml: [
-      row('Pack', `<strong>${esc(p.packName)}</strong>`),
-      row('Importe', `${esc(amount)}${p.monthly ? ' al mes' : ''} (IVA incluido)`),
-      p.customerName ? row('Cliente', esc(p.customerName)) : '',
-      p.customerEmail ? row('Email', `<a href="mailto:${esc(p.customerEmail)}" style="color:${C.button};text-decoration:none;">${esc(p.customerEmail)}</a>`) : '',
-      p.customerPhone ? row('Teléfono', esc(p.customerPhone)) : '',
-    ].join(''),
-    extraHtml: `<div style="margin-top:22px;font:400 13px/1.6 ${FONT};color:${C.muted};">Ya está guardada en Solicitudes como <strong style="color:${C.ink};">Ganada</strong>. Stripe le envía el recibo y la factura.${p.livemode ? '' : ' Es un pago de prueba: no se ha cobrado dinero real.'}</div>`,
-    receivedAt: opts.receivedAt || new Date(),
-  });
-
-  const text = [
-    `COMPRA PAGADA — ${p.packName} · ${amount}${p.monthly ? ' al mes' : ''} (IVA incluido)${p.livemode ? '' : ' [prueba]'}`,
-    '',
-    p.customerName ? `Cliente: ${p.customerName}` : '',
-    p.customerEmail ? `Email: ${p.customerEmail}` : '',
-    p.customerPhone ? `Teléfono: ${p.customerPhone}` : '',
-    '',
-    `Panel: ${opts.panelUrl}`,
-    p.stripeUrl ? `Stripe: ${p.stripeUrl}` : '',
   ]
     .filter((l, i, arr) => l !== '' || (arr[i - 1] !== '' && i > 0))
     .join('\n');
@@ -340,7 +218,7 @@ export interface TeamInviteData {
 const ROLE_LABEL: Record<string, string> = { admin: 'administrador', manager: 'gestor', member: 'miembro' };
 
 export function teamInviteEmail(d: TeamInviteData): RenderedEmail {
-  const brand = d.brand || 'samgple';
+  const brand = d.brand || 'myofia';
   const role = ROLE_LABEL[d.role] || ROLE_LABEL.member;
   const subject = `${d.ownerName} te ha invitado al equipo de ${brand}`;
 
@@ -370,84 +248,4 @@ export function teamInviteEmail(d: TeamInviteData): RenderedEmail {
   ].join('\n');
 
   return { subject, html, text };
-}
-
-/* ── Correos al cliente ──────────────────────────────────────────────────── */
-
-export interface CustomerWelcomeData {
-  name?: string | null;
-  credits: number;
-  packName: string;
-  /** Enlace para crear la contraseña (cuenta nueva) o para entrar (cuenta existente) */
-  url: string;
-  isNew: boolean;
-  brand?: string;
-}
-
-function customerShell(brand: string, bodyHtml: string, title: string): string {
-  return `<!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(title)}</title></head>
-<body style="margin:0;padding:0;background:${C.page};">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.page};"><tr><td align="center" style="padding:28px 12px;">
-  <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;">
-    <tr><td style="background:${C.head};border-radius:18px 18px 0 0;padding:20px 28px;font:800 22px/1 ${FONT};letter-spacing:-.02em;color:#ffffff;">${esc(brand)}<span style="color:${C.lime};">.</span></td></tr>
-    <tr><td style="background:${C.card};border-radius:0 0 18px 18px;padding:30px 28px 26px;">${bodyHtml}</td></tr>
-  </table>
-</td></tr></table>
-</body></html>`;
-}
-
-/** Correo tras la compra: cuenta creada (o ya existente) y vídeos disponibles. */
-export function customerWelcomeEmail(d: CustomerWelcomeData): RenderedEmail {
-  const brand = d.brand || 'samgple';
-  const hello = d.name ? `Hola ${d.name.split(' ')[0]},` : 'Hola,';
-  const videos = `${d.credits} ${d.credits === 1 ? 'vídeo disponible' : 'vídeos disponibles'}`;
-  const subject = d.isNew ? `Tu cuenta de ${brand} está lista · ${videos}` : `Ya tienes ${videos} en tu cuenta de ${brand}`;
-  const cta = d.isNew ? 'Crear mi contraseña y entrar' : 'Entrar a mi panel';
-
-  const html = customerShell(
-    brand,
-    `<h1 style="margin:0;font:800 26px/1.15 ${FONT};letter-spacing:-.02em;color:${C.ink};">${d.isNew ? 'Tu cuenta está lista' : 'Tus vídeos ya están en tu cuenta'}</h1>
-      <p style="margin:12px 0 0;font:400 16px/1.5 ${FONT};color:${C.muted};">${esc(hello)} gracias por tu compra de <strong style="color:${C.ink};">${esc(d.packName)}</strong>.</p>
-      <div style="margin:22px 0;background:${C.soft};border:1px solid ${C.line};border-radius:14px;padding:18px 20px;">
-        <div style="font:700 12px/1 ${FONT};letter-spacing:.12em;text-transform:uppercase;color:${C.muted};">Tu saldo</div>
-        <div style="margin-top:8px;font:800 30px/1.1 ${FONT};letter-spacing:-.02em;color:${C.ink};">${esc(videos)}</div>
-      </div>
-      <p style="margin:0 0 6px;font:400 15px/1.6 ${FONT};color:${C.ink};">Desde tu panel eliges un avatar, nos cuentas qué quieres que diga (hasta 45 segundos) y nosotros nos encargamos. Antes de producir nada, <strong>tú apruebas el guion</strong>.</p>
-      <div style="margin:22px 0 8px;">${button(d.url, cta, true)}</div>
-      ${d.isNew ? `<p style="margin:14px 0 0;font:400 13px/1.6 ${FONT};color:${C.muted};">El botón te lleva a elegir tu propia contraseña. Si caduca, entra en la web y pulsa «¿Has olvidado la contraseña?».</p>` : ''}`,
-    subject
-  );
-
-  const text = [
-    `${hello} gracias por tu compra de ${d.packName}.`,
-    '',
-    `Tu saldo: ${videos}.`,
-    'Elige un avatar, cuéntanos qué quieres que diga (hasta 45 segundos) y nosotros nos encargamos. Tú apruebas el guion antes de producir.',
-    '',
-    `${cta}: ${d.url}`,
-  ].join('\n');
-
-  return { subject, html, text };
-}
-
-export interface CustomerUpdateData {
-  title: string;
-  body: string;
-  ctaLabel: string;
-  ctaUrl: string;
-  brand?: string;
-}
-
-/** Correo corto cuando cambia algo en un pedido (guion listo, vídeo entregado…). */
-export function customerUpdateEmail(d: CustomerUpdateData): RenderedEmail {
-  const brand = d.brand || 'samgple';
-  const html = customerShell(
-    brand,
-    `<h1 style="margin:0;font:800 26px/1.15 ${FONT};letter-spacing:-.02em;color:${C.ink};">${esc(d.title)}</h1>
-      <p style="margin:12px 0 0;font:400 16px/1.5 ${FONT};color:${C.muted};">${esc(d.body)}</p>
-      <div style="margin:24px 0 6px;">${button(d.ctaUrl, d.ctaLabel, true)}</div>`,
-    d.title
-  );
-  return { subject: d.title, html, text: `${d.title}\n\n${d.body}\n\n${d.ctaLabel}: ${d.ctaUrl}` };
 }

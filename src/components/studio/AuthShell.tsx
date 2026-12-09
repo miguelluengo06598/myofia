@@ -9,7 +9,7 @@ import KineticWordmark from '@/components/home/KineticWordmark';
  * En móvil el set se reduce a una cabecera.
  */
 export default function AuthShell({
-  businessName = 'samgple',
+  businessName = 'myofia',
   title,
   kicker = '/ Acceso',
   children,

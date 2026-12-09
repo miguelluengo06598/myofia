@@ -9,7 +9,7 @@ import WebAnalytics from '@/components/WebAnalytics';
 import StudioChrome from '@/components/studio/StudioChrome';
 
 export const metadata: Metadata = {
-  title: 'samgple — Agencia de contenido y marketing',
+  title: 'Myofia — Agencia de contenido y marketing',
   description: 'Agencia de creación de contenido y estrategia de marketing para empresas.',
   icons: {
     icon: [

@@ -194,7 +194,7 @@ export function AgencyBranding() {
               type="text"
               value={businessName}
               onChange={e => setBusinessName(e.target.value)}
-              placeholder="samgple"
+              placeholder="myofia"
               className="flex-1 px-4 py-3 card-liquid rounded-lg text-white placeholder:text-gray-500 focus:ring-2 focus:ring-olive-500 focus:border-olive-500"
             />
             <button

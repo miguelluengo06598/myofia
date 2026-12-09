@@ -1,6 +1,6 @@
-# samgple
+# Myofia
 
-Web y panel de administración de samgple: vídeos, influencers y anuncios con IA para negocios y ecommerce.
+Web y panel de administración de myofia: vídeos, influencers y anuncios con IA para negocios y ecommerce.
 
 - **Web pública** (`/`) y **landing de anuncios** (`/landing`): packs, carrito y pago con Stripe.
 - **Panel** (`/portal`): solicitudes, llamadas agendadas, ficha de cliente con avisos a su cuenta, compras y finanzas.

@@ -1,5 +1,10 @@
 import type { NextConfig } from 'next';
 
+// Bucket público de R2 con los vídeos de la propuesta (content/propuesta.html → MEDIA_BASE)
+// Next en modo desarrollo necesita eval (recarga en caliente); en producción nunca se permite
+const DEV_EVAL = process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'";
+const PROPOSAL_MEDIA_ORIGIN = 'https://pub-4a8b7991c2bb4b969b73e4e63ed1fa1b.r2.dev';
+
 const nextConfig: NextConfig = {
   // Acepta META_PIXEL_ID (sin prefijo) como alternativa: se incrusta en el navegador al compilar.
   env: {
@@ -24,6 +29,10 @@ const nextConfig: NextConfig = {
   reactStrictMode: false,
   productionBrowserSourceMaps: false,
   output: 'standalone',
+  // /propuesta lee content/propuesta.html al servirla (fuera de /public para que no sea accesible sin clave)
+  outputFileTracingIncludes: {
+    '/propuesta': ['./content/propuesta.html'],
+  },
   ...(process.env.NODE_ENV === 'production' && {
     compiler: {
       removeConsole: {
@@ -51,7 +60,7 @@ const nextConfig: NextConfig = {
         key: 'Content-Security-Policy',
         value: [
           "default-src 'self'",
-          "script-src 'self' 'unsafe-inline' https://connect.facebook.net",
+          `script-src 'self' 'unsafe-inline'${DEV_EVAL} https://connect.facebook.net`,
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data: blob: https:",
           "font-src 'self' data:",
@@ -67,11 +76,32 @@ const nextConfig: NextConfig = {
       },
     ];
 
+    // La propuesta privada usa Google Fonts y los vídeos del bucket R2 de Myofia.
+    const proposalCsp = [
+      "default-src 'self'",
+      `script-src 'self' 'unsafe-inline'${DEV_EVAL}`,
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "img-src 'self' data: https:",
+      "font-src 'self' data: https://fonts.gstatic.com",
+      `media-src 'self' ${PROPOSAL_MEDIA_ORIGIN}`,
+      "connect-src 'self'",
+      "frame-src 'none'",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+      "upgrade-insecure-requests",
+    ].join('; ');
+
     return [
       {
         source: '/(.*)',
         headers: securityHeaders,
-      }
+      },
+      {
+        source: '/propuesta',
+        headers: [{ key: 'Content-Security-Policy', value: proposalCsp }],
+      },
     ];
   },
 };

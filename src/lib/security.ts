@@ -3,7 +3,7 @@
  *
  * Funciona igual en el servidor (rutas) y en el Edge (middleware): solo usa fetch contra la API REST de Supabase
  * con la clave de servicio, así que nada de esto es accesible desde el navegador. Si las tablas todavía no existen
- * (migrations/add-security.sql) o Supabase no responde, falla "abierto": nunca tumba la web por un fallo propio.
+ * (migrations/myofia-schema.sql) o Supabase no responde, falla "abierto": nunca tumba la web por un fallo propio.
  */
 
 export type SecurityKind =
@@ -295,7 +295,7 @@ async function alertBlocked(ip: string, kind: SecurityKind, detail: string | und
   }
 }
 
-/** SQL de migrations/add-security.sql: el panel lo enseña si las tablas todavía no existen. */
+/** SQL de migrations/myofia-schema.sql: el panel lo enseña si las tablas todavía no existen. */
 export const SECURITY_SETUP_SQL = `-- Seguridad del panel: registro de eventos sospechosos, IPs bloqueadas y cierre de permisos que ya no hacen falta.
 -- Idempotente: se puede ejecutar más de una vez. Pégalo en Supabase → SQL Editor → Run.
 

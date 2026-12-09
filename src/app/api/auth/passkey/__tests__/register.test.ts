@@ -17,7 +17,7 @@ vi.mock('@/lib/passkeys', () => ({
   countPasskeys: m.count,
   forgetPasskeyCount: vi.fn(),
   markPasskeySession: m.mark,
-  relyingParty: () => ({ rpID: 'samgple.com', origin: 'https://samgple.com', rpName: 'samgple' }),
+  relyingParty: () => ({ rpID: 'myofia.com', origin: 'https://myofia.com', rpName: 'myofia' }),
   sessionIdFromToken: () => 'sess-9',
   toB64u: () => 'pk',
 }));
@@ -25,7 +25,7 @@ vi.mock('@/lib/passkeys', () => ({
 import { POST } from '../register/verify/route';
 
 const call = (body: unknown) =>
-  POST(new Request('http://localhost/x', { method: 'POST', headers: { 'Content-Type': 'application/json', origin: 'https://samgple.com', Authorization: 'Bearer t' }, body: JSON.stringify(body) }) as any);
+  POST(new Request('http://localhost/x', { method: 'POST', headers: { 'Content-Type': 'application/json', origin: 'https://myofia.com', Authorization: 'Bearer t' }, body: JSON.stringify(body) }) as any);
 const body = { challengeId: 'c1', response: { response: {} }, name: ' iPhone de Miguel ' };
 
 beforeEach(() => {

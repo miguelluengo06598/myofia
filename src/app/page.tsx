@@ -22,7 +22,7 @@ async function getBranding() {
     .limit(1)
     .maybeSingle();
   return {
-    businessName: data?.business_name || 'samgple',
+    businessName: data?.business_name || 'myofia',
     logoUrl: data?.agency_logo_url || null,
   };
 }
@@ -64,11 +64,6 @@ export default async function HomePage() {
               </h2>
               <p className="text-white/60 max-w-md leading-relaxed">
                 Cuéntanos qué necesitas y te respondemos por email en menos de 24 h laborables.
-              </p>
-              <p className="text-sm text-white/50 mt-10">
-                ¿Ya eres cliente?{' '}
-                <Link href="/auth" className="underline underline-offset-4 decoration-[var(--signal)] hover:text-[var(--signal)]">Accede a tu cuenta</Link>
-                {' '}para ver tus compras y escribirnos.
               </p>
             </div>
             <div className="home-slab min-w-0 p-5 sm:p-6 md:p-10">

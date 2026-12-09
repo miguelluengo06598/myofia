@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { AccountSettings } from '@/components/settings/AccountSettings';
 import { AgencyBranding } from '@/components/settings/AgencyBranding';
 import { TeamMembers } from '@/components/settings/TeamMembers';
-import { PlatformSettings } from '@/components/settings/PlatformSettings';
+import { SmtpIntegration } from '@/components/settings/SmtpIntegration';
 import { PasskeysSettings } from '@/components/settings/PasskeysSettings';
 import { usePortalRoleContext } from '@/app/portal/context';
 import { useSettingsContext } from './context';
@@ -62,7 +62,10 @@ export default function PortalSettingsPage() {
 
         {activeTab === 'connections' && (
           <div className='space-y-8'>
-            <PlatformSettings />
+            <section id="smtp" className="scroll-mt-24">
+              <h2 className="pn-title mb-4">Email (avisos de solicitudes)</h2>
+              <SmtpIntegration />
+            </section>
           </div>
         )}
 

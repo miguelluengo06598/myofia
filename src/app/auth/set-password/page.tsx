@@ -14,7 +14,7 @@ export default function SetPasswordPage() {
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [brand, setBrand] = useState('samgple');
+  const [brand, setBrand] = useState('myofia');
 
   useEffect(() => {
     fetch('/api/public/branding')
@@ -38,7 +38,7 @@ export default function SetPasswordPage() {
       setSaving(false);
       return setError(/same|different/i.test(err.message) ? 'Elige una contraseña distinta a la anterior.' : 'No se pudo guardar la contraseña. Inténtalo de nuevo.');
     }
-    router.replace('/cuenta');
+    router.replace('/portal');
   };
 
   if (loading || !user) return <div className="home-root min-h-screen" />;

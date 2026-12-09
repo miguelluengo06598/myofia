@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, ExternalLink, Gift, Link2, Loader2, Plus, Send, UserRound, X } from 'lucide-react';
-import { STATUS_LABEL, STATUS_ORDER, estimateSeconds, type VideoStatus } from '@/lib/videos';
+import { Check, ExternalLink, Link2, Loader2, Plus, Send, Trash2, UserRound, X } from 'lucide-react';
+import { ALL_STATUSES, STATUS_LABEL, STATUS_ORDER, TONES, estimateSeconds } from '@/lib/videos';
 import { timeAgo } from '@/components/portal/leadMeta';
 import { cn } from '@/lib/utils';
 import type { Avatar, VideoRequest } from './types';
@@ -30,17 +30,15 @@ export function NewAvatarButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-/* ── Ficha de un pedido ─────────────────────────────────────────────────── */
+/* ── Ficha de un vídeo ─────────────────────────────────────────────────── */
 
 export function RequestDrawer({
   request: r,
-  balance,
   headers,
   onClose,
   onChanged,
 }: {
   request: VideoRequest;
-  balance: number;
   headers: Record<string, string>;
   onClose: () => void;
   onChanged: () => Promise<void> | void;
@@ -50,7 +48,8 @@ export function RequestDrawer({
   const [notes, setNotes] = useState(r.admin_notes || '');
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [gift, setGift] = useState(false);
+  const [feedback, setFeedback] = useState(r.client_feedback || '');
+  const [due, setDue] = useState(r.due_date || '');
 
   const call = async (key: string, url: string, method: string, body: unknown, okText: string) => {
     setBusy(key);
@@ -75,14 +74,14 @@ export function RequestDrawer({
 
   return (
     <div className="fixed inset-0 z-[100] bg-black/70 flex items-end sm:items-stretch sm:justify-end" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="Pedido de vídeo" className="card-liquid rounded-t-3xl sm:rounded-none sm:rounded-l-3xl w-full sm:max-w-xl h-[94dvh] sm:h-auto flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Vídeo" className="card-liquid rounded-t-3xl sm:rounded-none sm:rounded-l-3xl w-full sm:max-w-xl h-[94dvh] sm:h-auto flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div className="px-5 pt-5 pb-4 border-b border-white/10 shrink-0">
           <div className="flex items-start gap-4">
             <Thumb src={r.avatar_image_url} name={r.avatar_name} className="w-16 h-20" />
             <div className="min-w-0 flex-1">
-              <h2 className="font-kinetic uppercase text-lg leading-tight truncate">{r.customer_name || r.customer_email}</h2>
-              <p className="text-xs text-white/50 truncate">{r.customer_email}</p>
-              <p className="text-xs text-white/50 mt-1">Avatar: <b className="text-white/80">{r.avatar_name}</b> · ≈ {r.est_seconds} s · {timeAgo(r.created_at)}</p>
+              <h2 className="font-kinetic uppercase text-lg leading-tight truncate">{r.customer_name || r.customer_email || 'Sin cliente'}</h2>
+              {r.customer_email && <a href={`mailto:${r.customer_email}`} className="text-xs text-white/50 truncate hover:text-white block">{r.customer_email}</a>}
+              <p className="text-xs text-white/50 mt-1">Avatar: <b className="text-white/80">{r.avatar_name || 'sin avatar'}</b> · ≈ {r.est_seconds} s · creado {timeAgo(r.created_at)}</p>
             </div>
             <button onClick={onClose} aria-label="Cerrar" className="text-white/40 hover:text-white cursor-pointer"><X className="w-5 h-5" /></button>
           </div>
@@ -98,13 +97,13 @@ export function RequestDrawer({
               ))}
             </ol>
           ) : (
-            <p className="mt-4 text-xs text-white/50">Pedido cancelado: el vídeo volvió al saldo del cliente.</p>
+            <p className="mt-4 text-xs text-white/50">Vídeo cancelado.</p>
           )}
         </div>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           <section>
-            <div className="pn-title mb-2">Lo que quiere el cliente</div>
+            <div className="pn-title mb-2">Qué debe contar</div>
             <p className="text-sm text-white/80 whitespace-pre-wrap rounded-2xl border border-white/10 bg-white/[0.03] p-4">{r.script_notes}</p>
             <dl className="grid grid-cols-2 gap-2 mt-2 text-xs">
               {r.product && <div className="rounded-xl border border-white/10 p-2.5 col-span-2"><dt className="text-white/40">Producto / web</dt><dd className="text-white/80 break-words">{r.product}</dd></div>}
@@ -119,31 +118,38 @@ export function RequestDrawer({
             </dl>
           </section>
 
-          {r.client_feedback && (
-            <div className="rounded-2xl border border-yellow-400/30 bg-yellow-400/[0.06] p-4">
-              <div className="text-xs font-semibold text-yellow-400 mb-1">El cliente pide cambios en el guion</div>
-              <p className="text-sm text-white/80 whitespace-pre-wrap">{r.client_feedback}</p>
-            </div>
-          )}
+          <section className="grid sm:grid-cols-2 gap-3">
+            <label className="block">
+              <span className="pn-title">Fecha de entrega</span>
+              <input type="date" value={due} onChange={(e) => { setDue(e.target.value); patch('due', { due_date: e.target.value }, 'Fecha guardada'); }} className="mt-1.5 w-full rounded-full border px-4 py-2.5 text-sm outline-none" />
+            </label>
+          </section>
 
           {!closed && (
             <section>
-              <label htmlFor="script" className="pn-title mb-2 block">Guion para su aprobación</label>
-              <textarea id="script" value={script} onChange={(e) => setScript(e.target.value)} rows={7} maxLength={6000} placeholder="Escribe aquí el guion que verá el cliente…" className="w-full rounded-2xl border px-4 py-3 text-sm outline-none resize-y leading-relaxed" />
-              <div className={cn('text-[11px] mt-1 tabular-nums', seconds > 45 ? 'text-red-400' : 'text-white/40')}>≈ {seconds} s{seconds > 45 ? ' · pasa de 45 s' : ''}</div>
+              <label htmlFor="script" className="pn-title mb-2 block">Guion</label>
+              <textarea id="script" value={script} onChange={(e) => setScript(e.target.value)} rows={7} maxLength={6000} placeholder="Escribe aquí el guion…" className="w-full rounded-2xl border px-4 py-3 text-sm outline-none resize-y leading-relaxed" />
+              <div className="text-[11px] mt-1 tabular-nums text-white/40">≈ {seconds} s</div>
               <div className="flex flex-wrap gap-2 mt-3">
                 <button onClick={() => patch('save', { script_text: script }, 'Guion guardado')} disabled={!!busy} className="px-4 h-10 rounded-full border border-white/15 text-xs hover:border-[var(--portal-line-strong)] cursor-pointer disabled:opacity-50">
-                  {busy === 'save' ? <Loader2 className="w-3.5 h-3.5 animate-spin inline" /> : 'Guardar borrador'}
+                  {busy === 'save' ? <Loader2 className="w-3.5 h-3.5 animate-spin inline" /> : 'Guardar guion'}
                 </button>
-                <button onClick={() => patch('review', { script_text: script, status: 'script_review' }, 'Guion enviado al cliente para su visto bueno')} disabled={!!busy || !script.trim()} className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full portal-cta text-xs cursor-pointer disabled:opacity-40">
-                  {busy === 'review' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />} Enviar guion a aprobar
+                <button onClick={() => patch('review', { script_text: script, status: 'script_review' }, 'Guion en revisión del cliente')} disabled={!!busy || !script.trim() || r.status === 'script_review'} className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full portal-cta text-xs cursor-pointer disabled:opacity-40">
+                  {busy === 'review' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />} Pasar a revisión del cliente
                 </button>
               </div>
             </section>
           )}
 
+          {!closed && (
+            <section>
+              <label htmlFor="feedback" className="pn-title mb-2 block">Cambios que pide el cliente</label>
+              <textarea id="feedback" value={feedback} onChange={(e) => setFeedback(e.target.value)} onBlur={() => feedback !== (r.client_feedback || '') && patch('feedback', { client_feedback: feedback }, 'Cambios guardados')} rows={2} placeholder="Apunta aquí lo que te pida cambiar" className="w-full rounded-2xl border px-4 py-3 text-sm outline-none resize-y" />
+            </section>
+          )}
+
           {r.status === 'delivered' && r.script_text && (
-            <section><div className="pn-title mb-2">Guion aprobado</div><p className="text-sm text-white/70 whitespace-pre-wrap rounded-2xl border border-white/10 bg-white/[0.03] p-4">{r.script_text}</p></section>
+            <section><div className="pn-title mb-2">Guion</div><p className="text-sm text-white/70 whitespace-pre-wrap rounded-2xl border border-white/10 bg-white/[0.03] p-4">{r.script_text}</p></section>
           )}
 
           {r.status !== 'cancelled' && (
@@ -152,7 +158,7 @@ export function RequestDrawer({
               <input id="delivery" value={delivery} onChange={(e) => setDelivery(e.target.value)} placeholder="https://…" className="w-full rounded-full border px-4 py-2.5 text-sm outline-none" />
               <div className="flex flex-wrap gap-2 mt-3">
                 {r.status !== 'delivered' && (
-                  <button onClick={() => patch('deliver', { delivery_url: delivery, status: 'delivered' }, 'Entregado: el cliente ya puede verlo')} disabled={!!busy || !delivery.trim()} className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full portal-cta text-xs cursor-pointer disabled:opacity-40">
+                  <button onClick={() => patch('deliver', { delivery_url: delivery, status: 'delivered' }, 'Marcado como entregado')} disabled={!!busy || !delivery.trim()} className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full portal-cta text-xs cursor-pointer disabled:opacity-40">
                     {busy === 'deliver' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Marcar entregado
                   </button>
                 )}
@@ -169,7 +175,7 @@ export function RequestDrawer({
             <section>
               <div className="pn-title mb-2">Mover de paso</div>
               <div className="flex flex-wrap gap-1.5">
-                {(['scripting', 'production'] as VideoStatus[]).filter((st) => st !== r.status).map((st) => (
+                {STATUS_ORDER.filter((st) => st !== r.status && st !== 'delivered').map((st) => (
                   <button key={st} onClick={() => patch(st, { status: st }, `Ahora: ${STATUS_LABEL[st]}`)} disabled={!!busy} className="pn-chip">{STATUS_LABEL[st]}</button>
                 ))}
               </div>
@@ -181,36 +187,109 @@ export function RequestDrawer({
             <textarea id="admin-notes" value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== (r.admin_notes || '') && patch('notes', { admin_notes: notes }, 'Notas guardadas')} rows={2} placeholder="Solo las ves tú y tu equipo" className="w-full rounded-2xl border px-4 py-3 text-sm outline-none resize-none" />
           </section>
 
-          {/* Saldo del cliente */}
-          <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div><div className="pn-title">Saldo del cliente</div><div className="text-2xl font-semibold tabular-nums mt-1">{balance} <span className="text-sm text-white/45 font-normal">{balance === 1 ? 'vídeo' : 'vídeos'}</span></div></div>
-              <button onClick={() => setGift((g) => !g)} className="inline-flex items-center gap-1.5 px-3 h-9 rounded-full border border-white/15 text-xs hover:border-[var(--portal-line-strong)] cursor-pointer"><Gift className="w-3.5 h-3.5" /> Ajustar</button>
-            </div>
-            {gift && (
-              <div className="flex flex-wrap gap-2 mt-3">
-                {[1, 2, 5, -1].map((n) => (
-                  <button key={n} onClick={() => call(`credit${n}`, '/api/videos/credits', 'POST', { email: r.customer_email, delta: n, note: n > 0 ? 'Regalo de la agencia' : 'Ajuste de la agencia' }, n > 0 ? `+${n} vídeo${n > 1 ? 's' : ''} para el cliente` : 'Vídeo retirado')} disabled={!!busy} className="pn-chip">{n > 0 ? `+${n}` : n}</button>
-                ))}
-              </div>
-            )}
-          </section>
-
           {msg && <p role="status" className={cn('text-sm', msg.ok ? 'text-green-400' : 'text-red-400')}>{msg.text}</p>}
 
-          {!closed && (
-            <div className="flex justify-end pt-1">
-              <button
-                onClick={() => confirm('¿Anular el pedido? El vídeo vuelve al saldo del cliente.') && patch('cancel', { status: 'cancelled' }, 'Pedido anulado')}
-                disabled={!!busy}
-                className="text-xs text-white/40 hover:text-red-400 cursor-pointer"
-              >
-                Anular pedido y devolver el vídeo
-              </button>
-            </div>
-          )}
+          <div className="flex flex-wrap justify-end gap-4 pt-1">
+            {r.status === 'cancelled' ? (
+              <button onClick={() => patch('reopen', { status: 'requested' }, 'Vídeo reabierto')} disabled={!!busy} className="text-xs text-white/50 hover:text-white cursor-pointer">Reabrir vídeo</button>
+            ) : !closed && (
+              <button onClick={() => confirm('¿Cancelar este vídeo?') && patch('cancel', { status: 'cancelled' }, 'Vídeo cancelado')} disabled={!!busy} className="text-xs text-white/40 hover:text-red-400 cursor-pointer">Cancelar vídeo</button>
+            )}
+            <button
+              onClick={async () => {
+                if (!confirm('¿Eliminar este vídeo? No se puede deshacer.')) return;
+                setBusy('delete');
+                const res = await fetch(`/api/videos/${r.id}`, { method: 'DELETE', headers });
+                setBusy(null);
+                if (res.ok) { onClose(); await onChanged(); } else setMsg({ ok: false, text: 'No se pudo eliminar' });
+              }}
+              disabled={!!busy}
+              className="inline-flex items-center gap-1 text-xs text-white/40 hover:text-red-400 cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Eliminar
+            </button>
+          </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/* ── Nuevo vídeo ─────────────────────────────────────────────────────────── */
+
+export function NewVideoModal({
+  avatars,
+  headers,
+  onClose,
+  onCreated,
+}: {
+  avatars: Avatar[];
+  headers: Record<string, string>;
+  onClose: () => void;
+  onCreated: (id: string) => void;
+}) {
+  const [f, setF] = useState({ customerName: '', customerEmail: '', avatarId: '', scriptNotes: '', product: '', tone: '', cta: '', driveUrl: '', dueDate: '' });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/videos', { method: 'POST', headers, body: JSON.stringify(f) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) setError(data.error || 'No se pudo crear');
+      else onCreated(data.request.id);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const input = 'mt-1.5 w-full rounded-2xl border px-4 py-2.5 text-sm outline-none';
+  return (
+    <div className="fixed inset-0 z-[100] bg-black/70 flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
+      <form onSubmit={save} role="dialog" aria-modal="true" aria-label="Nuevo vídeo" className="card-liquid w-full max-w-xl rounded-t-3xl sm:rounded-3xl p-5 md:p-6 max-h-[92dvh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold">Nuevo vídeo</h2>
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="text-white/50 hover:text-white cursor-pointer"><X className="w-5 h-5" /></button>
+        </div>
+        <div className="space-y-3">
+          <div className="grid sm:grid-cols-2 gap-3">
+            <label className="block"><span className="pn-title">Cliente</span><input value={f.customerName} onChange={set('customerName')} maxLength={200} placeholder="Nombre o empresa" className={input} autoFocus /></label>
+            <label className="block"><span className="pn-title">Email (opcional)</span><input type="email" value={f.customerEmail} onChange={set('customerEmail')} maxLength={200} placeholder="cliente@…" className={input} /></label>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <label className="block">
+              <span className="pn-title">Avatar</span>
+              <select value={f.avatarId} onChange={set('avatarId')} className={input}>
+                <option value="">Sin avatar</option>
+                {avatars.map((a) => <option key={a.id} value={a.id}>{a.name}{a.style ? ` · ${a.style}` : ''}</option>)}
+              </select>
+            </label>
+            <label className="block"><span className="pn-title">Entrega</span><input type="date" value={f.dueDate} onChange={set('dueDate')} className={input} /></label>
+          </div>
+          <label className="block"><span className="pn-title">Qué debe contar</span><textarea value={f.scriptNotes} onChange={set('scriptNotes')} rows={4} maxLength={4000} placeholder="Idea, mensajes clave, lo que debe decir…" className={cn(input, 'resize-y')} /><span className="text-[11px] text-white/40 tabular-nums">≈ {estimateSeconds(f.scriptNotes)} s</span></label>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <label className="block"><span className="pn-title">Producto / web</span><input value={f.product} onChange={set('product')} maxLength={300} className={input} /></label>
+            <label className="block">
+              <span className="pn-title">Tono</span>
+              <select value={f.tone} onChange={set('tone')} className={input}>
+                <option value="">—</option>
+                {TONES.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </label>
+          </div>
+          <label className="block"><span className="pn-title">Llamada a la acción</span><input value={f.cta} onChange={set('cta')} maxLength={200} placeholder="Compra en…, Reserva…" className={input} /></label>
+          <label className="block"><span className="pn-title">Archivos del cliente (enlace)</span><input value={f.driveUrl} onChange={set('driveUrl')} maxLength={500} placeholder="https://drive.google.com/…" className={input} /></label>
+        </div>
+        {error && <p role="alert" className="text-sm text-red-400 mt-3">{error}</p>}
+        <div className="flex justify-end gap-2 mt-5">
+          <button type="button" onClick={onClose} className="px-4 h-10 rounded-full text-sm text-white/60 hover:text-white cursor-pointer">Cancelar</button>
+          <button type="submit" disabled={saving || !f.customerName.trim() || f.scriptNotes.trim().length < 5} className="px-5 h-10 rounded-full portal-cta text-sm disabled:opacity-40 cursor-pointer inline-flex items-center gap-2">{saving && <Loader2 className="w-4 h-4 animate-spin" />} Crear vídeo</button>
+        </div>
+      </form>
     </div>
   );
 }
@@ -274,8 +353,8 @@ export function AvatarModal({
         <div className="space-y-3 mt-3">
           <label className="block"><span className="pn-title">Enlace de la imagen</span><input value={f.image_url} onChange={(e) => setF({ ...f, image_url: e.target.value })} placeholder="https://…/lucia.jpg" className="mt-1.5 w-full rounded-2xl border px-4 py-2.5 text-sm outline-none" /></label>
           <label className="block"><span className="pn-title">Enlace de un vídeo corto (opcional)</span><input value={f.preview_url} onChange={(e) => setF({ ...f, preview_url: e.target.value })} placeholder="https://…/lucia.mp4" className="mt-1.5 w-full rounded-2xl border px-4 py-2.5 text-sm outline-none" /></label>
-          <label className="block"><span className="pn-title">Etiquetas</span><input value={f.tags} onChange={(e) => setF({ ...f, tags: e.target.value })} placeholder="belleza, moda, joven" className="mt-1.5 w-full rounded-2xl border px-4 py-2.5 text-sm outline-none" /><span className="text-[11px] text-white/40">Separadas por comas: ayudan al cliente a filtrar.</span></label>
-          <label className="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} className="w-4 h-4 accent-[var(--signal)]" /> Visible para los clientes</label>
+          <label className="block"><span className="pn-title">Etiquetas</span><input value={f.tags} onChange={(e) => setF({ ...f, tags: e.target.value })} placeholder="belleza, moda, joven" className="mt-1.5 w-full rounded-2xl border px-4 py-2.5 text-sm outline-none" /><span className="text-[11px] text-white/40">Separadas por comas.</span></label>
+          <label className="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} className="w-4 h-4 accent-[var(--signal)]" /> Activo (aparece al crear vídeos)</label>
         </div>
         {error && <p role="alert" className="text-sm text-red-400 mt-3">{error}</p>}
         <div className="flex justify-end gap-2 mt-5">

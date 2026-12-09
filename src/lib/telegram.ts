@@ -1,7 +1,5 @@
-import { BOOKING_TZ, formatCallDate, formatCallTime } from '@/lib/booking';
-
 /**
- * Avisos por Telegram al móvil de la agencia: nueva solicitud, llamada agendada y compra pagada.
+ * Avisos por Telegram al móvil de la agencia: nueva solicitud desde la web.
  *
  *  1. En Telegram, habla con @BotFather → /newbot → copia el token  → TELEGRAM_BOT_TOKEN
  *  2. Abre tu bot y escríbele «hola». Luego visita https://api.telegram.org/bot<TOKEN>/getUpdates
@@ -51,39 +49,13 @@ export interface LeadAlert {
   phone?: string | null;
   company?: string | null;
   message?: string | null;
-  kind: 'call' | 'proposal';
-  source: string;
-  callAt?: Date | null;
-  packName?: string | null;
-  utmSource?: string | null;
 }
 
 export function leadAlertText(l: LeadAlert): string {
-  const lines: string[] = [];
-  if (l.kind === 'call' && l.callAt) {
-    lines.push('📞 <b>Llamada agendada</b>');
-    lines.push(`🗓 <b>${esc(formatCallDate(l.callAt))} · ${esc(formatCallTime(l.callAt))}</b> (${BOOKING_TZ.split('/')[1]})`);
-  } else if (l.packName) {
-    lines.push('🎁 <b>Nueva solicitud · Pack de Bienvenida</b>');
-  } else {
-    lines.push('🆕 <b>Nueva solicitud</b>');
-  }
+  const lines: string[] = ['🆕 <b>Nueva solicitud</b>'];
   lines.push(`👤 ${esc(l.name)}${l.company ? ` · ${esc(l.company)}` : ''}`);
   if (l.phone) lines.push(`📱 ${esc(l.phone)}`);
   if (l.email) lines.push(`✉️ ${esc(l.email)}`);
-  if (l.message && l.kind !== 'call') lines.push(`💬 ${esc(clip(l.message, 300))}`);
-  const origin = [l.source === 'landing' ? 'Landing' : 'Web', l.utmSource].filter(Boolean).join(' · ');
-  lines.push(`📍 ${esc(origin)}`);
-  return lines.join('\n');
-}
-
-export function purchaseAlertText(p: { packName: string; amountEur: number; customer?: string | null; email?: string | null; phone?: string | null; livemode: boolean }): string {
-  const lines = [
-    `💶 <b>Nueva compra${p.livemode ? '' : ' (prueba)'}</b>`,
-    `${esc(p.packName)} · <b>${p.amountEur.toLocaleString('es-ES')} €</b>`,
-  ];
-  if (p.customer) lines.push(`👤 ${esc(p.customer)}`);
-  if (p.phone) lines.push(`📱 ${esc(p.phone)}`);
-  if (p.email) lines.push(`✉️ ${esc(p.email)}`);
+  if (l.message) lines.push(`💬 ${esc(clip(l.message, 300))}`);
   return lines.join('\n');
 }

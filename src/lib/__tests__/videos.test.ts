@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_VIDEO_SECONDS, MAX_WORDS, clientCanDo, creditsForItems, creditsForPackId, estimateSeconds, safeUrl, sanitizeAvatar, validateVideoRequest } from '../videos';
+import { ALL_STATUSES, STATUS_LABEL, estimateSeconds, safeUrl, sanitizeAvatar, validateVideoInput } from '../videos';
 
 const AVATAR = '3f2b8c1e-6a4d-4e0b-9a41-2c8f0b7d5e11';
 const words = (n: number) => Array.from({ length: n }, () => 'hola').join(' ');
@@ -9,75 +9,47 @@ describe('estimateSeconds', () => {
     expect(estimateSeconds('')).toBe(0);
     expect(estimateSeconds('   ')).toBe(0);
     expect(estimateSeconds(words(5))).toBe(2);
-    expect(estimateSeconds(words(MAX_WORDS))).toBe(MAX_VIDEO_SECONDS);
-    expect(estimateSeconds(words(MAX_WORDS + 1))).toBeGreaterThan(MAX_VIDEO_SECONDS);
+    expect(estimateSeconds(words(100))).toBe(40);
   });
 });
 
-describe('credits per pack', () => {
-  it('uses the number of videos of each pack', () => {
-    expect(creditsForPackId('bienvenida')).toBe(2);
-    expect(creditsForPackId('video-suelto')).toBe(1);
-    expect(creditsForPackId('ugc-starter')).toBe(5);
-    expect(creditsForPackId('ugc-escala')).toBe(10);
-    expect(creditsForPackId('ugc-volumen')).toBe(20);
-    expect(creditsForPackId('influencer-crecimiento')).toBe(14);
-    expect(creditsForPackId('replica-autoridad')).toBe(12);
-  });
-
-  it('never invents credits for unknown packs and multiplies by quantity', () => {
-    expect(creditsForPackId('no-existe')).toBe(0);
-    expect(creditsForPackId('cart')).toBe(0);
-    expect(creditsForItems([{ pack_id: 'ugc-escala', qty: 2 }, { pack_id: 'video-suelto', qty: 3 }, { pack_id: 'raro', qty: 9 }])).toBe(23);
-    expect(creditsForItems([])).toBe(0);
+describe('statuses', () => {
+  it('has a label for every status', () => {
+    for (const s of ALL_STATUSES) expect(STATUS_LABEL[s]).toBeTruthy();
   });
 });
 
-describe('what the customer may do', () => {
-  it('approves or asks for changes only on a script waiting for review, cancels any time before production', () => {
-    expect(clientCanDo('script_review', 'approve')).toBe('production');
-    expect(clientCanDo('script_review', 'changes')).toBe('scripting');
-    expect(clientCanDo('requested', 'cancel')).toBe('cancelled');
-    expect(clientCanDo('scripting', 'cancel')).toBe('cancelled');
-    expect(clientCanDo('script_review', 'cancel')).toBe('cancelled');
-    expect(clientCanDo('production', 'cancel')).toBeNull();
-    expect(clientCanDo('delivered', 'cancel')).toBeNull();
-    expect(clientCanDo('cancelled', 'cancel')).toBeNull();
-    expect(clientCanDo('scripting', 'approve')).toBeNull();
-    expect(clientCanDo('delivered', 'changes')).toBeNull();
-  });
-});
+describe('validateVideoInput', () => {
+  const ok = { customerName: ' Tienda Sol ', customerEmail: 'ANA@Sol.es', avatarId: AVATAR, scriptNotes: 'Presentar la nueva colección', tone: 'Cercano', dueDate: '2026-12-20' };
 
-describe('validateVideoRequest', () => {
-  const ok = { avatarId: AVATAR, scriptNotes: 'Quiero que hable de mi crema hidratante y de por qué es distinta.' };
-
-  it('accepts a valid request and cleans the optional fields', () => {
-    const r = validateVideoRequest({ ...ok, product: ' Crema ', tone: 'Cercano', cta: ' Compra hoy ', driveUrl: 'https://drive.google.com/drive/folders/abc' });
+  it('accepts a valid video and cleans the fields', () => {
+    const r = validateVideoInput(ok);
     expect(r.ok).toBe(true);
     if (r.ok) {
-      expect(r.value).toMatchObject({ product: 'Crema', tone: 'Cercano', cta: 'Compra hoy', driveUrl: 'https://drive.google.com/drive/folders/abc' });
+      expect(r.value).toMatchObject({ customerName: 'Tienda Sol', customerEmail: 'ana@sol.es', avatarId: AVATAR, tone: 'Cercano', dueDate: '2026-12-20', driveUrl: '' });
       expect(r.seconds).toBeGreaterThan(0);
     }
   });
 
-  it('requires an avatar and some notes', () => {
-    expect(validateVideoRequest({ ...ok, avatarId: 'x' })).toEqual({ ok: false, error: 'Elige un avatar.' });
-    expect(validateVideoRequest({ avatarId: AVATAR, scriptNotes: 'hola' }).ok).toBe(false);
+  it('needs a customer and some notes; email and avatar are optional', () => {
+    expect(validateVideoInput({ ...ok, customerName: '' }).ok).toBe(false);
+    expect(validateVideoInput({ ...ok, scriptNotes: 'ho' }).ok).toBe(false);
+    expect(validateVideoInput({ ...ok, customerEmail: '', avatarId: '' }).ok).toBe(true);
+    expect(validateVideoInput({ ...ok, customerEmail: 'no-email' }).ok).toBe(false);
+    expect(validateVideoInput({ ...ok, avatarId: 'x' }).ok).toBe(false);
   });
 
-  it('rejects notes that would run past 45 seconds', () => {
-    const r = validateVideoRequest({ avatarId: AVATAR, scriptNotes: words(MAX_WORDS + 5) });
-    expect(r.ok).toBe(false);
-    if (r.ok === false) expect(r.error).toContain('45 segundos');
-    expect(validateVideoRequest({ avatarId: AVATAR, scriptNotes: words(MAX_WORDS) }).ok).toBe(true);
+  it('ignores a malformed due date', () => {
+    const r = validateVideoInput({ ...ok, dueDate: 'mañana' });
+    expect(r.ok && r.value.dueDate).toBeNull();
   });
 
-  it('only accepts http(s) links for Drive', () => {
-    expect(validateVideoRequest({ ...ok, driveUrl: 'javascript:alert(1)' }).ok).toBe(false);
-    expect(validateVideoRequest({ ...ok, driveUrl: 'no es un enlace' }).ok).toBe(false);
+  it('only accepts http(s) links for the files', () => {
+    expect(validateVideoInput({ ...ok, driveUrl: 'javascript:alert(1)' }).ok).toBe(false);
+    expect(validateVideoInput({ ...ok, driveUrl: 'no es un enlace' }).ok).toBe(false);
     expect(safeUrl('data:text/html,<script>')).toBe('');
     expect(safeUrl('https://x.com/a b')).toContain('https://x.com/');
-    expect(validateVideoRequest({ ...ok, driveUrl: '' }).ok).toBe(true);
+    expect(validateVideoInput({ ...ok, driveUrl: 'https://drive.google.com/x' }).ok).toBe(true);
   });
 });
 

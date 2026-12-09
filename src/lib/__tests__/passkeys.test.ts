@@ -47,26 +47,26 @@ describe('relyingParty', () => {
   });
 
   it('only accepts the configured site (or its subdomains), never another website', () => {
-    process.env.NEXT_PUBLIC_SITE_URL = 'https://samgple.com';
-    expect(relyingParty(headers('https://samgple.com'))).toMatchObject({ rpID: 'samgple.com', origin: 'https://samgple.com' });
-    expect(relyingParty(headers('https://www.samgple.com'))).toMatchObject({ rpID: 'samgple.com' });
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://myofia.com';
+    expect(relyingParty(headers('https://myofia.com'))).toMatchObject({ rpID: 'myofia.com', origin: 'https://myofia.com' });
+    expect(relyingParty(headers('https://www.myofia.com'))).toMatchObject({ rpID: 'myofia.com' });
     expect(relyingParty(headers('https://evil.com'))).toBeNull();
-    expect(relyingParty(headers('https://samgple.com.evil.com'))).toBeNull();
+    expect(relyingParty(headers('https://myofia.com.evil.com'))).toBeNull();
     expect(relyingParty(headers('not a url'))).toBeNull();
   });
 
   it('works with and without «www» whichever one is configured', () => {
-    process.env.NEXT_PUBLIC_SITE_URL = 'https://www.samgple.com';
-    expect(relyingParty(headers('https://samgple.com'))).toMatchObject({ rpID: 'samgple.com', origin: 'https://samgple.com' });
-    expect(relyingParty(headers('https://www.samgple.com'))).toMatchObject({ rpID: 'samgple.com' });
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://www.myofia.com';
+    expect(relyingParty(headers('https://myofia.com'))).toMatchObject({ rpID: 'myofia.com', origin: 'https://myofia.com' });
+    expect(relyingParty(headers('https://www.myofia.com'))).toMatchObject({ rpID: 'myofia.com' });
     expect(relyingParty(headers('https://other.com'))).toBeNull();
   });
 
   it('tells the person which address to use when the origin is wrong', () => {
-    process.env.NEXT_PUBLIC_SITE_URL = 'https://samgple.com';
-    const msg = explainOrigin(headers('https://samgple.vercel.app'));
-    expect(msg).toContain('samgple.com');
-    expect(msg).toContain('samgple.vercel.app');
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://myofia.com';
+    const msg = explainOrigin(headers('https://myofia.vercel.app'));
+    expect(msg).toContain('myofia.com');
+    expect(msg).toContain('myofia.vercel.app');
     expect(explainOrigin(headers())).toContain('Recarga');
     delete process.env.NEXT_PUBLIC_SITE_URL;
     expect(explainOrigin(headers('https://x.com'))).toContain('NEXT_PUBLIC_SITE_URL');

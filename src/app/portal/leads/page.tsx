@@ -4,70 +4,45 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import {
   ArrowRight,
-  BadgeCheck,
   BellRing,
   Building2,
   Check,
+  CircleSlash,
   Download,
-  Hourglass,
   Inbox,
   KanbanSquare,
   List,
   Mail,
   MessageCircle,
   Phone,
-  PhoneCall,
   Search,
+  Trophy,
+  UserCheck,
 } from 'lucide-react';
 import { useAuth } from '@/components/AuthContext';
 import { useLeadsContext } from './context';
 import type { Lead } from './context';
-import { isPendingCall, upcomingCalls } from './context';
 import { cn } from '@/lib/utils';
 import LeadDetailModal from '@/components/portal/LeadDetailModal';
-import { contactKeys, statusMeta, timeAgo, whatsappUrl } from '@/components/portal/leadMeta';
+import { statusMeta, timeAgo, whatsappUrl } from '@/components/portal/leadMeta';
 import { EmptyState, Page, Skeleton } from '@/components/portal/ui';
-import { addDays, callDayKey, formatCallDate, formatCallTime, todayInBookingTz } from '@/lib/booking';
 import { exportLeadsCsv } from '@/lib/leadsCsv';
 
 type StatusFilter = 'all' | Lead['status'];
-type ViewFilter = 'all' | 'todo' | 'call' | 'paid' | 'possible';
-
-/** Pagado = hay una compra real registrada; posible compra = aún sin pagar y sin descartar. */
-const isPaid = (l: Lead) => !!l.answers?.order && l.answers.order.livemode !== false;
-const isPossible = (l: Lead) => !l.answers?.order && (l.status === 'new' || l.status === 'contacted');
-
 const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: 'all', label: 'Todas' },
   { value: 'new', label: 'Nuevas' },
   { value: 'contacted', label: 'Contactadas' },
   { value: 'won', label: 'Ganadas' },
-  { value: 'lost', label: 'Perdidas' },
+  { value: 'lost', label: 'Descartadas' },
 ];
 
 const BOARD: { status: Lead['status']; title: string; next: Lead['status'] | null; nextLabel: string }[] = [
   { status: 'new', title: 'Nuevas', next: 'contacted', nextLabel: 'Contactada' },
   { status: 'contacted', title: 'Contactadas', next: 'won', nextLabel: 'Ganada' },
   { status: 'won', title: 'Ganadas', next: null, nextLabel: '' },
-  { status: 'lost', title: 'Perdidas', next: null, nextLabel: '' },
+  { status: 'lost', title: 'Descartadas', next: null, nextLabel: '' },
 ];
-
-/** «Hoy 17:00», «Mañana 10:00» o «mar 14 oct 17:00». */
-function callWhen(iso: string): string {
-  const today = todayInBookingTz();
-  const key = callDayKey(iso);
-  const day = key === today ? 'Hoy' : key === addDays(today, 1) ? 'Mañana' : formatCallDate(iso).split(',')[0];
-  return `${day} ${formatCallTime(iso)}`;
-}
-
-const originOf = (l: Lead) => {
-  const order = l.answers?.order;
-  if (order) return `Pagado · ${order.amount_eur.toLocaleString('es-ES')} €${order.livemode === false ? ' (prueba)' : ''}`;
-  if (l.answers?.pack?.id === 'welcome') return 'Pack Bienvenida';
-  if (l.source === 'cart') return 'Carrito sin pagar';
-  if (l.source === 'landing') return 'Landing';
-  return l.kind === 'call' ? 'Llamada' : 'Propuesta';
-};
 
 export default function LeadsPage() {
   const { session } = useAuth();
@@ -75,7 +50,6 @@ export default function LeadsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [status, setStatus] = useState<StatusFilter>('all');
-  const [view, setView] = useState<ViewFilter>('all');
   const [mode, setMode] = useState<'list' | 'board'>('list');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -118,39 +92,13 @@ export default function LeadsPage() {
     }
   };
 
-  // Llamada próxima de cada persona: la suya propia o la de otra solicitud con el mismo email / teléfono
-  const callOf = useMemo(() => {
-    const byKey = new Map<string, Lead>();
-    for (const c of upcomingCalls(leads.filter((l) => l.kind === 'call'))) {
-      for (const k of contactKeys(c)) if (!byKey.has(k)) byKey.set(k, c);
-    }
-    return (l: Lead): Lead | null => {
-      if (isPendingCall(l)) return l;
-      for (const k of contactKeys(l)) {
-        const c = byKey.get(k);
-        if (c) return c;
-      }
-      return null;
-    };
-  }, [leads]);
-
-  const matchesView = (l: Lead, v: ViewFilter) => {
-    if (v === 'todo') return l.status === 'new' && !isPaid(l) && l.source !== 'cart';
-    if (v === 'call') return !!callOf(l);
-    if (v === 'paid') return isPaid(l);
-    if (v === 'possible') return isPossible(l);
-    return true;
-  };
-
   const scoped = useMemo(() => {
     const q = query.trim().toLowerCase();
     return leads.filter((l) => {
-      if (!matchesView(l, view)) return false;
       if (!q) return true;
       return [l.name, l.email, l.company, l.phone, l.message].some((v) => v?.toLowerCase().includes(q));
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [leads, view, query, callOf]);
+  }, [leads, query]);
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: scoped.length, new: 0, contacted: 0, won: 0, lost: 0 };
@@ -158,33 +106,8 @@ export default function LeadsPage() {
     return c;
   }, [scoped]);
 
-  const totals = useMemo(() => {
-    let paid = 0;
-    let revenue = 0;
-    let possible = 0;
-    let todo = 0;
-    let withCall = 0;
-    for (const l of leads) {
-      if (isPaid(l)) {
-        paid += 1;
-        revenue += Math.max(0, (l.answers!.order!.amount_eur || 0) - (l.answers!.order!.refunded_eur || 0));
-      } else if (isPossible(l)) possible += 1;
-      if (l.status === 'new' && !isPaid(l) && l.source !== 'cart') todo += 1;
-      if (callOf(l)) withCall += 1;
-    }
-    return { paid, revenue, possible, todo, withCall };
-  }, [leads, callOf]);
-
   const sorted = (rows: Lead[]) =>
-    rows.slice().sort((a, b) => {
-      // Con llamada próxima primero (por fecha); el resto, lo más reciente arriba
-      const ca = callOf(a);
-      const cb = callOf(b);
-      if (ca && cb) return new Date(ca.call_at!).getTime() - new Date(cb.call_at!).getTime();
-      if (ca) return -1;
-      if (cb) return 1;
-      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-    });
+    rows.slice().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
   const filtered = sorted(status === 'all' ? scoped : scoped.filter((l) => l.status === status));
   const selected = selectedId ? leads.find((l) => l.id === selectedId) || null : null;
@@ -232,17 +155,15 @@ export default function LeadsPage() {
         <EmptyState
           icon={<Inbox className="w-6 h-6" />}
           title="Sin solicitudes todavía"
-          text="Cuando alguien agende una llamada o pida una propuesta desde tu web pública, aparecerá aquí."
+          text="Cuando alguien escriba desde el formulario de tu web, aparecerá aquí."
         />
       </Page>
     );
   }
 
   const Card = ({ lead, compact }: { lead: Lead; compact?: boolean }) => {
-    const meta = statusMeta(lead.status, lead.kind);
-    const call = callOf(lead);
+    const meta = statusMeta(lead.status);
     const wa = whatsappUrl(lead.phone);
-    const order = lead.answers?.order;
     const step = BOARD.find((b) => b.status === lead.status);
     return (
       <div className={cn('card-liquid rounded-3xl overflow-hidden', compact && 'rounded-2xl')}>
@@ -268,24 +189,10 @@ export default function LeadsPage() {
               <span className="text-[11px] text-white/40 shrink-0 pt-0.5">{timeAgo(lead.created_at)}</span>
             </div>
 
-            <div className="flex items-center gap-2 mt-2.5 flex-wrap">
-              {call ? (
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-400 bg-blue-500/10 border border-blue-500/30 rounded-full px-2.5 py-0.5">
-                  <PhoneCall className="w-3.5 h-3.5 shrink-0" />
-                  Llamada · {callWhen(call.call_at!)}
-                </span>
-              ) : !compact ? (
-                <span className="inline-flex items-center gap-1.5 text-xs text-white/40 border border-white/12 rounded-full px-2.5 py-0.5">
-                  <PhoneCall className="w-3.5 h-3.5 shrink-0" />
-                  Sin llamada agendada
-                </span>
-              ) : null}
-              <span className={cn('text-xs', order ? 'text-green-400 font-semibold' : 'text-white/50')}>{originOf(lead)}</span>
-            </div>
-            {!compact && lead.message && lead.kind !== 'call' && <p className="text-sm text-white/50 line-clamp-1 mt-2">{lead.message}</p>}
+            {!compact && lead.message && <p className="text-sm text-white/50 line-clamp-1 mt-2">{lead.message}</p>}
           </button>
 
-          {!compact && (lead.phone || lead.email || (step?.next && lead.kind !== 'call')) && (
+          {!compact && (lead.phone || lead.email || (step?.next)) && (
             <div className="flex flex-col border-l border-white/10 divide-y divide-white/10 shrink-0 w-12">
               {lead.phone && (
                 <a href={`tel:${lead.phone}`} aria-label={`Llamar a ${lead.name}`} className="flex-1 min-h-10 flex items-center justify-center hover:bg-white/[0.06] text-white/70">
@@ -302,7 +209,7 @@ export default function LeadsPage() {
                   <Mail className="w-4 h-4" />
                 </a>
               )}
-              {lead.status === 'new' && lead.kind !== 'call' && (
+              {lead.status === 'new' && (
                 <button
                   onClick={() => move(lead, 'contacted')}
                   disabled={busyId === lead.id}
@@ -316,7 +223,7 @@ export default function LeadsPage() {
             </div>
           )}
         </div>
-        {compact && step?.next && lead.kind !== 'call' && (
+        {compact && step?.next && (
           <button
             onClick={() => move(lead, step.next!)}
             disabled={busyId === lead.id}
@@ -334,21 +241,20 @@ export default function LeadsPage() {
       {/* Resumen: cada tarjeta filtra la lista */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {([
-          { v: 'todo', label: 'Por contactar', value: String(totals.todo), icon: BellRing, tone: 'text-yellow-400', hint: 'Nuevas sin atender' },
-          { v: 'call', label: 'Llamada agendada', value: String(totals.withCall), icon: PhoneCall, tone: 'text-blue-400', hint: 'Próximas llamadas' },
-          { v: 'paid', label: 'Han comprado', value: String(totals.paid), icon: BadgeCheck, tone: 'text-green-400', hint: `${totals.revenue.toLocaleString('es-ES')} € cobrados` },
-          { v: 'possible', label: 'Posibles compras', value: String(totals.possible), icon: Hourglass, tone: 'text-yellow-400', hint: 'Sin pagar aún' },
+          { v: 'new', label: 'Por contactar', icon: BellRing, tone: 'text-yellow-400' },
+          { v: 'contacted', label: 'Contactadas', icon: UserCheck, tone: 'text-blue-400' },
+          { v: 'won', label: 'Ganadas', icon: Trophy, tone: 'text-green-400' },
+          { v: 'lost', label: 'Descartadas', icon: CircleSlash, tone: 'text-white/40' },
         ] as const).map((k, i) => (
           <button
             key={k.v}
-            onClick={() => setView(view === k.v ? 'all' : k.v)}
-            aria-pressed={view === k.v}
-            className={cn('card-liquid rounded-3xl p-4 text-left cursor-pointer pn-in', view === k.v && 'shadow-[0_0_0_2px_var(--signal),0_0_30px_-8px_var(--signal)]')}
+            onClick={() => { setStatus(status === k.v ? 'all' : k.v); changeMode('list'); }}
+            aria-pressed={status === k.v}
+            className={cn('card-liquid rounded-3xl p-4 text-left cursor-pointer pn-in', status === k.v && 'shadow-[0_0_0_2px_var(--signal),0_0_30px_-8px_var(--signal)]')}
             style={{ animationDelay: `${i * 50}ms` }}
           >
             <div className="pn-title mb-1.5 flex items-center gap-1.5"><k.icon className={cn('w-3.5 h-3.5', k.tone)} /> {k.label}</div>
-            <div className="text-2xl md:text-3xl font-semibold tabular-nums">{k.value}</div>
-            <div className="text-xs text-white/45 mt-0.5 truncate">{k.hint}</div>
+            <div className="text-2xl md:text-3xl font-semibold tabular-nums">{leads.filter((l) => l.status === k.v).length}</div>
           </button>
         ))}
       </div>
@@ -364,7 +270,7 @@ export default function LeadsPage() {
               </button>
             ))
           ) : (
-            <span className="text-xs text-white/45">Arrastra el trabajo de izquierda a derecha con «Pasar a…».</span>
+            <span className="text-xs text-white/45">Mueve cada solicitud con «Pasar a…».</span>
           )}
         </div>
         <div className="flex items-center gap-2">
@@ -422,7 +328,7 @@ export default function LeadsPage() {
         </div>
       )}
 
-      <LeadDetailModal lead={selected} onClose={closeModal} accessToken={session?.access_token} onChange={refetch} allLeads={leads} onOpenLead={setSelectedId} />
+      <LeadDetailModal lead={selected} onClose={closeModal} accessToken={session?.access_token} onChange={refetch} />
     </Page>
   );
 }

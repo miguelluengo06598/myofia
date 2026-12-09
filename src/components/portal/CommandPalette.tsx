@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Clapperboard, CornerDownLeft, Inbox, LayoutDashboard, LineChart, PhoneCall, Eye, Puzzle, Search, Settings, ShieldCheck, UserRound, type LucideIcon } from 'lucide-react';
+import { Clapperboard, CornerDownLeft, Inbox, LayoutDashboard, Lock, Search, Settings, ShieldCheck, UserRound, type LucideIcon } from 'lucide-react';
 import { useLeadsContext } from '@/app/portal/leads/context';
 import type { Lead } from '@/app/portal/leads/context';
 import { statusMeta, timeAgo } from '@/components/portal/leadMeta';
@@ -21,26 +21,23 @@ interface Item {
 
 const PAGES: Item[] = [
   { id: 'p-home', label: 'Resumen', icon: LayoutDashboard, href: '/portal', group: 'Ir a' },
-  { id: 'p-calls', label: 'Llamadas', icon: PhoneCall, href: '/portal/calls', group: 'Ir a' },
   { id: 'p-leads', label: 'Solicitudes', icon: Inbox, href: '/portal/leads', group: 'Ir a' },
   { id: 'p-videos', label: 'Vídeos', icon: Clapperboard, href: '/portal/videos', group: 'Ir a' },
-  { id: 'p-fin', label: 'Finanzas', icon: LineChart, href: '/portal/finance', group: 'Ir a' },
-  { id: 'p-prompts', label: 'Prompts', icon: Puzzle, href: '/portal/prompts', group: 'Ir a' },
+  { id: 'p-prop', label: 'Propuestas', icon: Lock, href: '/portal/propuestas', group: 'Ir a' },
   { id: 'p-sec', label: 'Seguridad', icon: ShieldCheck, href: '/portal/security', group: 'Ir a' },
-  { id: 'p-preview', label: 'Ver como cliente', icon: Eye, href: '/vista-cliente', group: 'Ir a' },
   { id: 'p-set', label: 'Ajustes', icon: Settings, href: '/portal/settings', group: 'Ir a' },
 ];
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 function leadItem(l: Lead): Item {
-  const meta = statusMeta(l.status, l.kind);
+  const meta = statusMeta(l.status);
   return {
     id: l.id,
     label: l.name,
     hint: [l.company, l.phone || l.email, meta.label, timeAgo(l.created_at)].filter(Boolean).join(' · '),
-    icon: l.kind === 'call' ? PhoneCall : UserRound,
-    href: `/portal/${l.kind === 'call' ? 'calls' : 'leads'}?open=${l.id}`,
+    icon: UserRound,
+    href: `/portal/leads?open=${l.id}`,
     group: 'Clientes y solicitudes',
   };
 }

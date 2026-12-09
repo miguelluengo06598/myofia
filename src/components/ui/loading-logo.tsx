@@ -38,9 +38,9 @@ interface BrandedLoadingSpinnerProps {
 }
 
 // Cache keys for reading directly from localStorage
-const AGENCY_LOGO_KEY = 'samgple_agency_logo';
-const CLIENT_STATUS_KEY = 'samgple_client_status';
-const AUTH_STATE_KEY = 'samgple_auth_state';
+const AGENCY_LOGO_KEY = 'myofia_agency_logo';
+const CLIENT_STATUS_KEY = 'myofia_client_status';
+const AUTH_STATE_KEY = 'myofia_auth_state';
 
 /**
  * Read cached client status directly from localStorage.
@@ -169,7 +169,7 @@ function getImmediateLogoUrl(): string | null {
 
 /**
  * Branded loading spinner with spinning logo animation.
- * Shows agency logo if provided, otherwise shows the samgple logo.
+ * Shows agency logo if provided, otherwise shows the myofia logo.
  *
  * IMPORTANT: This component reads from localStorage directly on mount to avoid
  * SSR hydration issues. The logo appears immediately on the client without flash.
@@ -232,14 +232,14 @@ export function BrandedLoadingSpinner({
                   alt="Loading"
                   className="max-w-full max-h-full object-contain"
                   onError={(e) => {
-                    // Fallback to the samgple logo if the image fails to load
+                    // Fallback to the myofia logo if the image fails to load
                     (e.target as HTMLImageElement).src = '/logo.svg';
                   }}
                 />
               ) : (
                 <img
                   src="/logo.svg"
-                  alt="samgple"
+                  alt="myofia"
                   className="max-w-full max-h-full object-contain"
                 />
               )

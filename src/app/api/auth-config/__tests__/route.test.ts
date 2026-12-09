@@ -35,9 +35,9 @@ beforeEach(() => {
 
 describe('GET /api/auth-config', () => {
   it('keeps registration closed once an account exists and shows the company name', async () => {
-    mockQueries({ business_name: 'samgple' }, 5);
+    mockQueries({ business_name: 'myofia' }, 5);
     const body = await (await GET()).json();
-    expect(body).toEqual({ allow_signup: false, agency_name: 'samgple', first_run: false });
+    expect(body).toEqual({ allow_signup: false, agency_name: 'myofia', first_run: false });
   });
 
   it('opens registration only on the very first run (to create the administrator)', async () => {

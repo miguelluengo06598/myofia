@@ -7,7 +7,7 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
  * usar la administración. Una contraseña robada (o un enlace de «recuperar contraseña») ya no sirve de nada, entre
  * por donde entre. Los clientes no se ven afectados: siguen con su acceso normal.
  *
- * Si las tablas todavía no existen (migrations/add-passkeys.sql) todo falla «abierto»: no se exige nada.
+ * Si las tablas todavía no existen (migrations/myofia-schema.sql) todo falla «abierto»: no se exige nada.
  */
 
 import { PASSKEYS_REQUIRED } from '@/lib/passkeyConstants';
@@ -110,7 +110,7 @@ export async function isPasskeySession(sessionId: string, userId: string): Promi
 
 /* ── Dominio de la web ───────────────────────────────────────────────────── */
 
-/** Host de la web configurada, sin «www.»: así el passkey vale para samgple.com y para www.samgple.com. */
+/** Host de la web configurada, sin «www.»: así el passkey vale para myofia.com y para www.myofia.com. */
 function siteHost(): string | null {
   const site = process.env.NEXT_PUBLIC_SITE_URL || '';
   if (!site) return null;
@@ -143,7 +143,7 @@ export function relyingParty(headers: Headers): { rpID: string; origin: string; 
     rpID = base;
     if (host !== rpID && !host.endsWith(`.${rpID}`)) return null;
   }
-  return { rpID, origin, rpName: 'samgple' };
+  return { rpID, origin, rpName: 'myofia' };
 }
 
 /** Mensaje en español para cuando el origen no vale: dice desde qué dirección hay que usarlo. */

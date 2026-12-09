@@ -28,7 +28,7 @@ vi.mock('@/lib/security', () => ({
 import { POST } from '../route';
 
 const call = (body: unknown) => POST(new Request('http://localhost/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) as any);
-const creds = { email: 'Staff@Samgple.com', password: 'secret-password' };
+const creds = { email: 'Staff@Myofia.com', password: 'secret-password' };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -72,7 +72,7 @@ describe('POST /api/auth/login (password)', () => {
     const res = await call(creds);
     expect(res.status).toBe(401);
     expect((await res.json()).error).toBe('Email o contraseña incorrectos');
-    expect(m.report).toHaveBeenCalledWith(expect.objectContaining({ kind: 'login_failed', detail: 'staff@samgple.com' }));
+    expect(m.report).toHaveBeenCalledWith(expect.objectContaining({ kind: 'login_failed', detail: 'staff@myofia.com' }));
   });
 
   it('pauses an account that is being attacked from many IPs', async () => {

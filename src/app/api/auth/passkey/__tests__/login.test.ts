@@ -36,7 +36,7 @@ vi.mock('@/lib/passkeys', () => ({
   findPasskey: m.find,
   fromB64u: () => new Uint8Array([1]),
   markPasskeySession: m.mark,
-  relyingParty: () => ({ rpID: 'samgple.com', origin: 'https://samgple.com', rpName: 'samgple' }),
+  relyingParty: () => ({ rpID: 'myofia.com', origin: 'https://myofia.com', rpName: 'myofia' }),
   sessionIdFromToken: () => 'sess-1',
 }));
 
@@ -44,7 +44,7 @@ import { POST } from '../login/verify/route';
 
 const ROW = { id: 'p1', user_id: 'u1', credential_id: 'cred1', public_key: 'AA', counter: 4, transports: ['internal'] };
 const call = (body: unknown) =>
-  POST(new Request('http://localhost/api/auth/passkey/login/verify', { method: 'POST', headers: { 'Content-Type': 'application/json', origin: 'https://samgple.com' }, body: JSON.stringify(body) }) as any);
+  POST(new Request('http://localhost/api/auth/passkey/login/verify', { method: 'POST', headers: { 'Content-Type': 'application/json', origin: 'https://myofia.com' }, body: JSON.stringify(body) }) as any);
 const good = { challengeId: 'ch1', response: { id: 'cred1' } };
 
 beforeEach(() => {
@@ -56,7 +56,7 @@ beforeEach(() => {
   m.find.mockResolvedValue(ROW);
   m.verify.mockResolvedValue({ verified: true, authenticationInfo: { newCounter: 5 } });
   m.isAgency.mockResolvedValue(true);
-  m.getUserById.mockResolvedValue({ data: { user: { email: 'staff@samgple.com' } } });
+  m.getUserById.mockResolvedValue({ data: { user: { email: 'staff@myofia.com' } } });
   m.generateLink.mockResolvedValue({ data: { properties: { hashed_token: 'tok' } }, error: null });
   m.verifyOtp.mockResolvedValue({ data: { session: { access_token: 'at', refresh_token: 'rt' } }, error: null });
   m.trust.mockResolvedValue({ ok: true, isNew: false });
@@ -68,7 +68,7 @@ describe('POST /api/auth/passkey/login/verify', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ access_token: 'at', refresh_token: 'rt' });
     expect(m.mark).toHaveBeenCalledWith('sess-1', 'u1');
-    expect(m.trust).toHaveBeenCalledWith('203.0.113.7', expect.stringContaining('staff@samgple.com'), true);
+    expect(m.trust).toHaveBeenCalledWith('203.0.113.7', expect.stringContaining('staff@myofia.com'), true);
     expect(m.update).toHaveBeenCalledWith(expect.objectContaining({ counter: 5 }));
     expect(m.report).not.toHaveBeenCalled();
   });
@@ -76,7 +76,7 @@ describe('POST /api/auth/passkey/login/verify', () => {
   it('alerts by Telegram when the IP is new', async () => {
     m.trust.mockResolvedValue({ ok: true, isNew: true });
     await call(good);
-    expect(m.alertIp).toHaveBeenCalledWith('203.0.113.7', 'staff@samgple.com', null);
+    expect(m.alertIp).toHaveBeenCalledWith('203.0.113.7', 'staff@myofia.com', null);
   });
 
   it('refuses a missing, reused or expired challenge and counts it as a failed login', async () => {

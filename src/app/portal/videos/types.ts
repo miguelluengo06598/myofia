@@ -2,7 +2,7 @@ import type { VideoStatus } from '@/lib/videos';
 
 export interface VideoRequest {
   id: string;
-  customer_email: string;
+  customer_email: string | null;
   customer_name: string | null;
   avatar_name: string;
   avatar_image_url: string | null;
@@ -18,6 +18,7 @@ export interface VideoRequest {
   delivery_url: string | null;
   admin_notes: string | null;
   created_at: string;
+  due_date: string | null;
   updated_at: string;
 }
 

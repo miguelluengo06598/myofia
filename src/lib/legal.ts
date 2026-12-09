@@ -6,17 +6,17 @@
 
 export const LEGAL = {
   /** Nombre comercial */
-  brand: 'samgple',
+  brand: 'myofia',
   /** Dominio de la web */
-  domain: 'samgple.com',
+  domain: 'myofia.com',
   /** Razón social o nombre y apellidos del autónomo */
-  name: 'SAMGPLE VID',
+  name: 'MYOFIA VID',
   /** NIF / CIF */
   taxId: '02576732L',
   /** Domicilio completo */
   address: 'Calle Carlos Trías Bertrán 13, Madrid, España',
   /** Email de contacto y de ejercicio de derechos de protección de datos */
-  email: 'soporte@samgple.com',
+  email: 'soporte@myofia.com',
   /** Teléfono (opcional) */
   phone: '',
   /** Datos de inscripción en el Registro Mercantil (solo sociedades; opcional) */

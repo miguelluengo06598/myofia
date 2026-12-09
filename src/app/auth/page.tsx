@@ -16,7 +16,7 @@ const DEMO_PASSWORD = process.env.NEXT_PUBLIC_DEMO_PASSWORD || '';
 function getCachedLogo(): string | null {
   if (typeof window === 'undefined') return null;
   try {
-    const cached = localStorage.getItem('samgple_agency_logo');
+    const cached = localStorage.getItem('myofia_agency_logo');
     if (cached) {
       const data = JSON.parse(cached);
       if (data?.url) return data.url;
@@ -90,7 +90,7 @@ export default function AuthPage() {
 
 
   return (
-    <AuthShell businessName={authConfig?.agency_name || 'samgple'} title="Tu panel de *rodaje.*">
+    <AuthShell businessName={authConfig?.agency_name || 'myofia'} title="Tu panel de *rodaje.*">
       {logoUrl && <img src={logoUrl} alt="" className="w-14 h-14 object-contain mb-6" />}
       {DEMO_MODE && DEMO_EMAIL ? (
         <div className="w-full max-w-sm flex flex-col gap-4">

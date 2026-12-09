@@ -15,7 +15,7 @@ Los clientes siguen con su acceso normal (correo con enlace y contraseña).
 - Con menos de 2 dispositivos todo sigue como antes (la contraseña vale): así no te quedas fuera mientras lo configuras.
 
 ## Puesta en marcha
-1. Ejecuta `migrations/add-passkeys.sql` en Supabase → SQL Editor (también lo enseña Ajustes → Cuenta → Passkeys).
+1. Ejecuta `migrations/myofia-schema.sql` en Supabase → SQL Editor (también lo enseña Ajustes → Cuenta → Passkeys).
    Además cierra el acceso directo del navegador a `leads` y `team_members` y limita qué columnas de `profiles`
    puede cambiar un usuario.
 2. Ajustes → Cuenta → **Passkeys** → *Añadir este dispositivo* (tu móvil, escaneando el QR) y repite con un segundo

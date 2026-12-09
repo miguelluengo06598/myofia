@@ -44,7 +44,7 @@ export async function resolveLeadMailer(supabase: SupabaseClient, ownerId: strin
       origin: 'env',
       transport: { host: 'api.resend.com', port: 443, secure: true, auth: { user: 'resend', pass: resendKey } },
       resendApiKey: resendKey,
-      from: process.env.RESEND_FROM?.trim() || `samgple <${RESEND_TEST_SENDER}>`,
+      from: process.env.RESEND_FROM?.trim() || `myofia <${RESEND_TEST_SENDER}>`,
       to: resendTo,
     };
   }

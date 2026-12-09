@@ -24,7 +24,7 @@ vi.mock('@/lib/teamUtils', () => ({
   canManageTeam: vi.fn().mockReturnValue(true),
 }));
 vi.mock('@/lib/leadMailer', () => ({
-  resolveLeadMailer: vi.fn().mockResolvedValue({ provider: 'resend', to: 'owner@agency.com', from: 'samgple <a@b.c>', resendApiKey: 'k', origin: 'env', transport: {} }),
+  resolveLeadMailer: vi.fn().mockResolvedValue({ provider: 'resend', to: 'owner@agency.com', from: 'myofia <a@b.c>', resendApiKey: 'k', origin: 'env', transport: {} }),
   sendLeadMail: vi.fn().mockResolvedValue(undefined),
 }));
 

@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: ['/'],
-        disallow: ['/portal', '/cuenta', '/vista-cliente', '/auth', '/invite', '/api'],
+        disallow: ['/portal', '/auth', '/invite', '/api', '/propuesta'],
       },
     ],
     sitemap: `${siteUrl}/sitemap.xml`,

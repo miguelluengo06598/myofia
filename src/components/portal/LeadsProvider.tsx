@@ -34,7 +34,7 @@ export default function LeadsProvider({ enabled, children }: { enabled: boolean;
         const fresh = next.filter((l) => !seenIds.current!.has(l.id));
         if (fresh.length > 0) {
           const first = fresh[0];
-          new Notification(first.kind === 'call' ? 'Nueva llamada agendada' : 'Nueva solicitud recibida', {
+          new Notification('Nueva solicitud recibida', {
             body: fresh.length > 1 ? `${fresh.length} novedades en tu panel.` : first.name,
             icon: '/favicon-32x32.png',
           });

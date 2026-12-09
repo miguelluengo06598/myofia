@@ -9,15 +9,12 @@ import {
   Clapperboard,
   ChevronsLeft,
   ChevronsRight,
-  Eye,
   ExternalLink,
   Inbox,
   LayoutDashboard,
-  LineChart,
+  Lock,
   LogOut,
   Menu,
-  PhoneCall,
-  Puzzle,
   ShieldCheck,
   Search,
   Settings as SettingsIcon,
@@ -28,7 +25,7 @@ import {
 import { cn } from '@/lib/utils';
 import KineticWordmark from '@/components/home/KineticWordmark';
 import { useAuth } from '@/components/AuthContext';
-import { useLeadsContext, newRequests, upcomingCalls } from '@/app/portal/leads/context';
+import { useLeadsContext, newRequests } from '@/app/portal/leads/context';
 import type { PortalRole } from '@/components/portal/usePortalRole';
 import { OPEN_SEARCH_EVENT } from '@/components/portal/CommandPalette';
 
@@ -38,7 +35,7 @@ interface NavItem {
   icon: LucideIcon;
   /** Exact match only (the dashboard lives at /portal, a prefix of everything else) */
   exact?: boolean;
-  badge?: 'calls' | 'leads';
+  badge?: 'leads';
 }
 
 interface NavGroup {
@@ -54,16 +51,14 @@ const AGENCY_GROUPS: NavGroup[] = [
     label: 'Hoy',
     items: [
       { label: 'Resumen', href: '/portal', icon: LayoutDashboard, exact: true },
-      { label: 'Llamadas', href: '/portal/calls', icon: PhoneCall, badge: 'calls' },
       { label: 'Solicitudes', href: '/portal/leads', icon: Inbox, badge: 'leads' },
       { label: 'Vídeos', href: '/portal/videos', icon: Clapperboard },
     ],
   },
   {
-    label: 'Negocio',
+    label: 'Agencia',
     items: [
-      { label: 'Finanzas', href: '/portal/finance', icon: LineChart },
-      { label: 'Prompts', href: '/portal/prompts', icon: Puzzle },
+      { label: 'Propuestas', href: '/portal/propuestas', icon: Lock },
       { label: 'Seguridad', href: '/portal/security', icon: ShieldCheck },
     ],
   },
@@ -83,7 +78,7 @@ const COLLAPSE_KEY = 'portal-nav-collapsed';
 
 function useBadges() {
   const { leads } = useLeadsContext();
-  return useMemo(() => ({ leads: newRequests(leads).length, calls: upcomingCalls(leads).length }), [leads]);
+  return useMemo(() => ({ leads: newRequests(leads).length }), [leads]);
 }
 
 function Badge({ n, dot }: { n: number; dot?: boolean }) {
@@ -180,9 +175,6 @@ function SidebarFooter({ role, collapsed, onNavigate }: { role: PortalRole; coll
   return (
     <div className="flex flex-col gap-1 border-t border-white/10 pt-3">
       <NavLink item={{ label: 'Ajustes', href: '/portal/settings', icon: SettingsIcon }} active={settingsActive} collapsed={collapsed} count={0} onNavigate={onNavigate} />
-      {role === 'agency' && (
-        <NavLink item={{ label: 'Ver como cliente', href: '/vista-cliente', icon: Eye }} active={false} collapsed={collapsed} count={0} onNavigate={onNavigate} />
-      )}
       <Link
         href="/"
         target="_blank"
@@ -214,7 +206,7 @@ function SidebarFooter({ role, collapsed, onNavigate }: { role: PortalRole; coll
 export default function PortalSidebar({ role }: { role: PortalRole }) {
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [businessName, setBusinessName] = useState('samgple');
+  const [businessName, setBusinessName] = useState('myofia');
   const pathname = usePathname();
 
   useEffect(() => {
@@ -375,11 +367,11 @@ export function PortalBottomNav({ role }: { role: PortalRole }) {
   const badges = useBadges();
   if (role !== 'agency') return null;
 
-  const items: { label: string; href: string; icon: LucideIcon; exact?: boolean; badge?: 'calls' | 'leads' }[] = [
+  const items: { label: string; href: string; icon: LucideIcon; exact?: boolean; badge?: 'leads' }[] = [
     { label: 'Resumen', href: '/portal', icon: LayoutDashboard, exact: true },
-    { label: 'Llamadas', href: '/portal/calls', icon: PhoneCall, badge: 'calls' },
     { label: 'Solicitudes', href: '/portal/leads', icon: Inbox, badge: 'leads' },
-    { label: 'Finanzas', href: '/portal/finance', icon: LineChart },
+    { label: 'Vídeos', href: '/portal/videos', icon: Clapperboard },
+    { label: 'Propuestas', href: '/portal/propuestas', icon: Lock },
   ];
 
   return (

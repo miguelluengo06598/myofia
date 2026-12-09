@@ -24,10 +24,10 @@ afterEach(() => {
 describe('resolveLeadMailer — Resend', () => {
   it('usa Resend cuando hay RESEND_API_KEY, con el remitente y el destinatario configurados', async () => {
     process.env.RESEND_API_KEY = 're_123';
-    process.env.RESEND_FROM = 'samgple <leads@samgple.com>';
-    process.env.LEAD_NOTIFY_EMAIL = 'yo@samgple.com, socio@samgple.com';
+    process.env.RESEND_FROM = 'myofia <leads@myofia.com>';
+    process.env.LEAD_NOTIFY_EMAIL = 'yo@myofia.com, socio@myofia.com';
     const m = await resolveLeadMailer(supabase({ email: 'duena@agencia.com' }), 'o1');
-    expect(m).toMatchObject({ provider: 'resend', from: 'samgple <leads@samgple.com>', to: 'yo@samgple.com, socio@samgple.com' });
+    expect(m).toMatchObject({ provider: 'resend', from: 'myofia <leads@myofia.com>', to: 'yo@myofia.com, socio@myofia.com' });
   });
 
   it('sin LEAD_NOTIFY_EMAIL avisa al correo de la cuenta y, sin RESEND_FROM, usa el remitente de pruebas', async () => {
@@ -52,7 +52,7 @@ describe('resolveLeadMailer — Resend', () => {
 });
 
 describe('sendLeadMail', () => {
-  const resendMailer = { provider: 'resend', resendApiKey: 're_123', from: 'samgple <leads@samgple.com>', to: 'a@x.es, b@x.es', origin: 'env', transport: {} as any } as const;
+  const resendMailer = { provider: 'resend', resendApiKey: 're_123', from: 'myofia <leads@myofia.com>', to: 'a@x.es, b@x.es', origin: 'env', transport: {} as any } as const;
 
   it('envía a la API de Resend con clave, destinatarios en lista, reply_to e Idempotency-Key', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ id: 'e1' }) });
@@ -62,13 +62,13 @@ describe('sendLeadMail', () => {
     expect(url).toBe('https://api.resend.com/emails');
     expect(init.headers.Authorization).toBe('Bearer re_123');
     expect(init.headers['Idempotency-Key']).toBe('lead-1');
-    expect(JSON.parse(init.body)).toEqual({ from: 'samgple <leads@samgple.com>', to: ['a@x.es', 'b@x.es'], subject: 'S', html: '<p>h</p>', text: 't', reply_to: 'cli@x.es' });
+    expect(JSON.parse(init.body)).toEqual({ from: 'myofia <leads@myofia.com>', to: ['a@x.es', 'b@x.es'], subject: 'S', html: '<p>h</p>', text: 't', reply_to: 'cli@x.es' });
     expect(sendMail).not.toHaveBeenCalled();
   });
 
   it('si Resend rechaza el envío, lanza un error legible', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 403, json: async () => ({ message: 'The samgple.com domain is not verified.' }) }));
-    await expect(sendLeadMail(resendMailer, { subject: 'S', html: 'h' })).rejects.toThrow('Resend 403: The samgple.com domain is not verified.');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 403, json: async () => ({ message: 'The myofia.com domain is not verified.' }) }));
+    await expect(sendLeadMail(resendMailer, { subject: 'S', html: 'h' })).rejects.toThrow('Resend 403: The myofia.com domain is not verified.');
   });
 
   it('con SMTP usa nodemailer', async () => {

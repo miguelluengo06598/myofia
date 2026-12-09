@@ -1,7 +1,7 @@
 # Avisos de leads por email con Resend
 
 Cada vez que llega un lead (llamada agendada, Pack de Bienvenida, formulario de la landing o propuesta de la web)
-o una compra pagada en Stripe, se envía un correo con el diseño de samgple a tu bandeja. El lead **siempre** se
+o una compra pagada en Stripe, se envía un correo con el diseño de myofia a tu bandeja. El lead **siempre** se
 guarda en el panel; el email es un aviso extra: si falla, no se pierde nada.
 
 ## Configurar (5 minutos)
@@ -12,7 +12,7 @@ guarda en el panel; el email es un aviso extra: si falla, no se pierde nada.
 
 ```
 RESEND_API_KEY=re_xxxxxxxx
-RESEND_FROM=samgple <avisos@tu-dominio.com>
+RESEND_FROM=myofia <avisos@tu-dominio.com>
 LEAD_NOTIFY_EMAIL=tu@correo.com        # opcional; varios separados por comas
 ```
 
