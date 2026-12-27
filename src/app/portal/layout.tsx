@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthContext';
 import { BrandedLoadingSpinner } from '@/components/ui/loading-logo';
@@ -9,15 +9,25 @@ import { usePortalRole } from '@/components/portal/usePortalRole';
 import PortalSidebar, { PortalBottomNav } from '@/components/portal/PortalSidebar';
 import LeadsProvider from '@/components/portal/LeadsProvider';
 import CommandPalette from '@/components/portal/CommandPalette';
+import { useIdleSignOut } from '@/hooks/useIdleSignOut';
 import { PortalRoleContext } from './context';
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, signOut } = useAuth();
   const { logoUrl } = useAgencyLogo();
   const router = useRouter();
   const pathname = usePathname();
-  const { role, passkeyRequired, loading: roleLoading } = usePortalRole();
-  const { signOut } = useAuth();
+  const { role, loading: roleLoading, ...access } = usePortalRole();
+  const { passkeyRequired } = access;
+  useIdleSignOut(user, signOut);
+  // La sesión puede resolverse antes de hidratar: el primer pintado debe coincidir con el del servidor.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  const leave = async () => {
+    await signOut();
+    window.location.href = '/auth';
+  };
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -38,64 +48,39 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     }
   }, [authLoading, user, router]);
 
-  if (authLoading || !user || roleLoading) {
+  if (!mounted || authLoading || !user || roleLoading) {
     return <BrandedLoadingSpinner logoUrl={logoUrl} />;
   }
 
-  // /portal es solo para el equipo de la agencia
-  if (role !== 'agency' && !passkeyRequired) {
+  // /portal es solo para el equipo. Si es del equipo pero la sesión se abrió sin passkey, solo se le pide volver a entrar.
+  if (role !== 'agency') {
     return (
       <div className="portal-ui min-h-[100dvh] flex items-center justify-center px-4">
-        <div className="card-liquid rounded-3xl p-8 max-w-md text-center space-y-4">
-          <h1 className="text-xl font-semibold">Esta cuenta no tiene acceso</h1>
-          <p className="text-sm text-white/65">El panel es solo para el equipo de Myofia. Si deberías tener acceso, pide una invitación al administrador.</p>
-          <button
-            onClick={async () => {
-              await signOut();
-              window.location.href = '/auth';
-            }}
-            className="px-6 h-11 rounded-full portal-cta text-sm cursor-pointer"
-          >
-            Cerrar sesión
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // Persona del equipo con la sesión abierta sin passkey: solo se le pide que vuelva a entrar con él
-  if (passkeyRequired) {
-    return (
-      <div className="portal-ui min-h-[100dvh] flex items-center justify-center px-4">
-        <div className="card-liquid rounded-3xl p-8 max-w-md text-center space-y-4">
-          <h1 className="text-xl font-semibold">Entra con tu passkey</h1>
-          <p className="text-sm text-white/65">Tu cuenta de administración se protege con huella, cara o PIN del móvil. Cierra esta sesión y entra con «Entrar con huella o passkey».</p>
-          <button
-            onClick={async () => {
-              await signOut();
-              window.location.href = '/auth';
-            }}
-            className="px-6 h-11 rounded-full portal-cta text-sm cursor-pointer"
-          >
-            Cerrar sesión y entrar con passkey
-          </button>
+        <div className="card-liquid p-7 max-w-md space-y-4">
+          <h1 className="text-xl font-semibold">{passkeyRequired ? 'Entra con tu passkey' : 'Esta cuenta no tiene acceso'}</h1>
+          <p className="text-[15px] text-white/75">
+            {passkeyRequired
+              ? 'Tu cuenta se protege con huella, cara o PIN del móvil. Cierra esta sesión y entra con «Entrar con huella o passkey».'
+              : 'El panel es solo para el equipo de Myofia. Si deberías tener acceso, pide una invitación al administrador.'}
+          </p>
+          <button onClick={leave} className="pn-btn portal-cta">Cerrar sesión</button>
         </div>
       </div>
     );
   }
 
   return (
-    <PortalRoleContext.Provider value={{ role, passkeyRequired, loading: roleLoading }}>
-      <LeadsProvider enabled={role === 'agency'}>
+    <PortalRoleContext.Provider value={{ role, ...access, loading: roleLoading }}>
+      <LeadsProvider enabled>
         <div className="portal-ui h-[100dvh] flex flex-col">
           <div className="flex-1 min-h-0 flex flex-col md:flex-row">
-            <PortalSidebar role={role} />
+            <PortalSidebar />
             {/* Content area (each page renders its own header) */}
             <main className="flex-1 min-w-0 min-h-0 overflow-hidden flex flex-col md:flex-row">
               {children}
             </main>
-            <PortalBottomNav role={role} />
-            {role === 'agency' && <CommandPalette />}
+            <PortalBottomNav />
+            <CommandPalette />
           </div>
         </div>
       </LeadsProvider>

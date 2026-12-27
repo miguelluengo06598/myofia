@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { countPasskeys } from '@/lib/passkeys';
+import { getEffectiveOwnerId } from '@/lib/teamUtils';
 import { agencyAccessFor, getSiteOwnerId } from '@/lib/agencyAccess';
 
 export const dynamic = 'force-dynamic';
@@ -15,5 +17,13 @@ export async function GET(req: NextRequest) {
 
   const [ownerId, access] = await Promise.all([getSiteOwnerId(supabaseAdmin), agencyAccessFor(supabaseAdmin, user.id, req)]);
   // passkeyRequired: es del equipo pero esta sesión no entró con passkey (el panel le pide que entre con él)
-  return NextResponse.json({ isOwner: ownerId === user.id, isAgency: access === 'ok', passkeyRequired: access === 'passkey_required' });
+  const isAgency = access === 'ok';
+  const [team, passkeys] = isAgency ? await Promise.all([getEffectiveOwnerId(supabaseAdmin, user.id), countPasskeys(user.id)]) : [null, 0];
+  return NextResponse.json({
+    isOwner: ownerId === user.id,
+    isAgency,
+    passkeyRequired: access === 'passkey_required',
+    teamRole: team?.role ?? null,
+    passkeys,
+  });
 }

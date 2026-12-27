@@ -74,8 +74,8 @@ export function detectAttack(pathname: string, search: string): { kind: 'attack_
   try {
     decoded = decodeURIComponent(pathname + search);
   } catch {
-    // %-secuencias rotas: ya es sospechoso por sí mismo
-    return { kind: 'attack_payload', detail: 'URL con codificación inválida' };
+    // %-secuencias rotas: pasa con enlaces de anuncios mal escritos («50% dto»). No se bloquea por eso;
+    // las firmas de ataque se siguen buscando en el texto sin decodificar.
   }
   if (ATTACK_PATHS.some((r) => r.test(pathname))) return { kind: 'attack_path', detail: pathname.slice(0, 200) };
   if (ATTACK_PAYLOADS.some((r) => r.test(decoded))) return { kind: 'attack_payload', detail: decoded.slice(0, 200) };

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { agencyUser } from '@/lib/routeAuth';
+import { audit } from '@/lib/audit';
 import { isValidUUID } from '@/lib/validation';
 import { sanitizeAvatar } from '@/lib/videos';
 
@@ -34,5 +35,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   if ('error' in auth) return auth.error;
   const { error } = await supabaseAdmin.from('avatars').delete().eq('id', id).eq('owner_id', auth.ownerId);
   if (error) return NextResponse.json({ error: 'No se pudo eliminar' }, { status: 500 });
+  await audit(req, auth, 'avatar_deleted');
   return NextResponse.json({ ok: true });
 }

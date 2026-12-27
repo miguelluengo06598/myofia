@@ -8,6 +8,8 @@ import nodemailer from 'nodemailer';
 import { decrypt } from '@/lib/encryption';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { requireAgencyPrincipal } from '@/lib/agencyAccess';
+import { canManageBilling, getEffectiveOwnerId } from '@/lib/teamUtils';
+import { checkRateLimit } from '@/lib/validation';
 
 export const runtime = 'nodejs';
 
@@ -28,12 +30,15 @@ export async function POST(req: NextRequest) {
 
     const forbidden = await requireAgencyPrincipal(supabaseAdmin, user.id, req);
     if (forbidden) return forbidden;
+    const { ownerId, role } = await getEffectiveOwnerId(supabaseAdmin, user.id);
+    if (!canManageBilling(role)) return NextResponse.json({ error: 'Solo el dueño o un administrador puede probar el correo' }, { status: 403 });
+    if (!checkRateLimit(`smtp-test:${user.id}`, 5, 10 * 60_000).allowed) return NextResponse.json({ error: 'Demasiadas pruebas seguidas. Espera unos minutos.' }, { status: 429 });
 
     // Get SMTP settings
     const { data: profile, error: profileError } = await supabaseAdmin
       .from('profiles')
       .select('agency_smtp_host, agency_smtp_port, agency_smtp_user, agency_smtp_pass_encrypted, agency_smtp_sender, agency_smtp_enabled')
-      .eq('id', user.id)
+      .eq('id', ownerId)
       .single();
 
     if (profileError || !profile) {
@@ -42,7 +47,7 @@ export async function POST(req: NextRequest) {
 
     if (!profile.agency_smtp_enabled || !profile.agency_smtp_pass_encrypted) {
       return NextResponse.json(
-        { error: 'SMTP is not configured' },
+        { error: 'Aún no hay correo configurado' },
         { status: 400 }
       );
     }
@@ -55,6 +60,8 @@ export async function POST(req: NextRequest) {
       host: profile.agency_smtp_host,
       port: profile.agency_smtp_port || 587,
       secure: profile.agency_smtp_port === 465,
+      requireTLS: profile.agency_smtp_port !== 465,
+      connectionTimeout: 10_000,
       auth: {
         user: profile.agency_smtp_user,
         pass: password,
@@ -65,22 +72,22 @@ export async function POST(req: NextRequest) {
     await transporter.sendMail({
       from: profile.agency_smtp_sender,
       to: user.email,
-      subject: 'SMTP Test - Success!',
+      subject: 'Prueba de correo de Myofia',
       html: `
 <!DOCTYPE html>
 <html>
 <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-  <div style="background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); padding: 30px; border-radius: 10px 10px 0 0; text-align: center;">
-    <h1 style="color: white; margin: 0; font-size: 24px;">SMTP Test Successful!</h1>
+  <div style="background: #0c1208; padding: 30px; border-radius: 10px 10px 0 0; text-align: center;">
+    <h1 style="color: white; margin: 0; font-size: 24px;">El correo funciona</h1>
   </div>
   <div style="background: #fff; padding: 40px 30px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 10px 10px;">
-    <p style="font-size: 16px; margin-bottom: 20px;">Great news!</p>
-    <p style="font-size: 15px; line-height: 1.7;">Your custom SMTP settings are working correctly. Client invitation emails will now be sent from:</p>
+    <p style="font-size: 16px; margin-bottom: 20px;">Todo correcto.</p>
+    <p style="font-size: 15px; line-height: 1.7;">Los avisos y las invitaciones saldrán desde:</p>
     <div style="background: #f3f4f6; padding: 15px; border-radius: 8px; margin: 20px 0; text-align: center;">
       <strong style="font-size: 18px; color: #1f2937;">${String(profile.agency_smtp_sender).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)}</strong>
     </div>
     <p style="font-size: 14px; color: #6b7280; margin-top: 25px; padding-top: 20px; border-top: 1px solid #e5e7eb;">
-      This is a test email. If you received this, your SMTP is configured correctly.
+      Es un mensaje de prueba enviado desde el panel.
     </p>
   </div>
 </body>
@@ -89,7 +96,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: `Test email sent to ${user.email}`,
+      message: `Prueba enviada a ${user.email}`,
     });
   } catch (error: any) {
     console.error('SMTP test error:', error);

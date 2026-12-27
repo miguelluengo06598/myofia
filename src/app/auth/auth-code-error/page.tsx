@@ -19,11 +19,11 @@ export default function AuthErrorPage() {
   }, [router]);
 
   return (
-    <AuthShell title="Esa toma no *salió.*" kicker="/ Enlace no válido">
+    <AuthShell>
       <div className="space-y-6">
-        <TriangleAlert className="h-10 w-10 text-[#b42318]" aria-hidden="true" />
+        <TriangleAlert className="h-10 w-10 text-[#ffb4a8]" aria-hidden="true" />
 
-        <h2 className="text-3xl font-bold text-white">No hemos podido verificar el enlace</h2>
+        <h1>No hemos podido verificar el enlace</h1>
 
         <p className="text-white/60">
           El enlace ha caducado, ya se usó o se abrió en un navegador distinto al del registro. Si acabas de

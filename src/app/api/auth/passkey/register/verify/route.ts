@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyRegistrationResponse } from '@simplewebauthn/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { agencyUser } from '@/lib/routeAuth';
+import { audit } from '@/lib/audit';
 import { consumeChallenge, countPasskeys, forgetPasskeyCount, markPasskeySession, explainOrigin, relyingParty, sessionIdFromToken, toB64u } from '@/lib/passkeys';
 
 export const runtime = 'nodejs';
@@ -55,5 +56,6 @@ export async function POST(req: NextRequest) {
   // Quien acaba de registrar el dispositivo ha demostrado tenerlo (con huella o cara): esta sesión sigue valiendo
   const sid = sessionIdFromToken(req.headers.get('authorization'));
   if (sid) await markPasskeySession(sid, auth.userId);
+  await audit(req, auth, 'passkey_added');
   return NextResponse.json({ ok: true, count: await countPasskeys(auth.userId) });
 }

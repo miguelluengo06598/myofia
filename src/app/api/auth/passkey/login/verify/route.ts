@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { verifyAuthenticationResponse } from '@simplewebauthn/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
-import { isAgencyPrincipal } from '@/lib/agencyAccess';
+import { audit } from '@/lib/audit';
+import { getSiteOwnerId, isAgencyPrincipal } from '@/lib/agencyAccess';
 import { alertNewAdminIp, getClientIp, isBlocked, reportSuspicious, trustIp } from '@/lib/security';
 import { checkRateLimit } from '@/lib/validation';
 import { consumeChallenge, findPasskey, fromB64u, markPasskeySession, explainOrigin, relyingParty, sessionIdFromToken } from '@/lib/passkeys';
@@ -77,6 +78,8 @@ export async function POST(req: NextRequest) {
 
   try {
     const { isNew } = await trustIp(ip, `Passkey de ${email}`, true);
+    const ownerId = await getSiteOwnerId(supabaseAdmin);
+    if (ownerId) await audit(req, { ownerId, userId: row.user_id }, 'login', 'Passkey');
     if (isNew) await alertNewAdminIp(ip, email, userAgent);
   } catch {
     /* el acceso sigue adelante */

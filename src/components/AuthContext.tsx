@@ -68,7 +68,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Get initial session with timeout
     const getSession = async () => {
-      console.log('🔐 AuthContext: Starting session check...');
       try {
         // Add timeout to prevent hanging - 3s is enough for most cases
         const sessionPromise = supabase.auth.getSession();
@@ -80,18 +79,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           data: { session },
         } = (await Promise.race([sessionPromise, timeoutPromise])) as any;
 
-        console.log('🔐 AuthContext: getSession result:', {
-          hasSession: !!session,
-          userId: session?.user?.id,
-          email: session?.user?.email,
-        });
-
         setSession(session);
         setUser(session?.user ?? null);
         // Cache auth state for instant menu rendering on next visit
         setCachedAuthState(!!(session?.user && !session.user.is_anonymous));
       } catch (error) {
-        console.error('🔐 AuthContext: Error getting session:', error);
+        console.error('No se pudo recuperar la sesión:', error);
         // Continue without session rather than hanging
         setSession(null);
         setUser(null);

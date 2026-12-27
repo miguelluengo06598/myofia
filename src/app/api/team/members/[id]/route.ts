@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getEffectiveOwnerId, canManageTeam, canManageBilling } from '@/lib/teamUtils';
 import { isValidUUID } from '@/lib/validation';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { audit } from '@/lib/audit';
 import { requireAgencyPrincipal } from '@/lib/agencyAccess';
 
 
@@ -57,6 +58,7 @@ export async function DELETE(
       return NextResponse.json({ error: 'Member not found' }, { status: 404 });
     }
 
+    await audit(req, { ownerId: ctx.ownerId, userId: user.id }, 'team_removed');
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Team member DELETE error:', error);
@@ -125,6 +127,7 @@ export async function PATCH(
       return NextResponse.json({ error: 'Member not found' }, { status: 404 });
     }
 
+    await audit(req, { ownerId: ctx.ownerId, userId: user.id }, 'team_role', role);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Team member PATCH error:', error);

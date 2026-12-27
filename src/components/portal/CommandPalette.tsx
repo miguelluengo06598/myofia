@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Clapperboard, CornerDownLeft, Inbox, LayoutDashboard, Lock, Search, Settings, ShieldCheck, UserRound, type LucideIcon } from 'lucide-react';
+import { CornerDownLeft, Search, UserRound, type LucideIcon } from 'lucide-react';
+import { NAV_ITEMS } from '@/components/portal/nav';
 import { useLeadsContext } from '@/app/portal/leads/context';
 import type { Lead } from '@/app/portal/leads/context';
 import { statusMeta, timeAgo } from '@/components/portal/leadMeta';
@@ -19,14 +20,7 @@ interface Item {
   group: 'Ir a' | 'Clientes y solicitudes';
 }
 
-const PAGES: Item[] = [
-  { id: 'p-home', label: 'Resumen', icon: LayoutDashboard, href: '/portal', group: 'Ir a' },
-  { id: 'p-leads', label: 'Solicitudes', icon: Inbox, href: '/portal/leads', group: 'Ir a' },
-  { id: 'p-videos', label: 'Vídeos', icon: Clapperboard, href: '/portal/videos', group: 'Ir a' },
-  { id: 'p-prop', label: 'Propuestas', icon: Lock, href: '/portal/propuestas', group: 'Ir a' },
-  { id: 'p-sec', label: 'Seguridad', icon: ShieldCheck, href: '/portal/security', group: 'Ir a' },
-  { id: 'p-set', label: 'Ajustes', icon: Settings, href: '/portal/settings', group: 'Ir a' },
-];
+const PAGES: Item[] = NAV_ITEMS.map((n) => ({ id: n.href, label: n.label, icon: n.icon, href: n.href, group: 'Ir a' }));
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -105,7 +99,7 @@ export default function CommandPalette() {
         role="dialog"
         aria-modal="true"
         aria-label="Buscar"
-        className="card-liquid w-full max-w-xl rounded-3xl overflow-hidden pn-in"
+        className="card-liquid w-full max-w-xl rounded-2xl overflow-hidden pn-in"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') { e.preventDefault(); setCursor((c) => Math.min(items.length - 1, c + 1)); }
@@ -114,21 +108,21 @@ export default function CommandPalette() {
         }}
       >
         <div className="flex items-center gap-3 px-4 border-b border-white/10">
-          <Search className="w-4 h-4 text-white/40 shrink-0" />
+          <Search className="w-4 h-4 text-white/70 shrink-0" />
           <input
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Busca un cliente, teléfono, email o sección…"
             aria-label="Buscar"
-            className="flex-1 bg-transparent! border-0! py-4 text-base outline-none placeholder:text-white/30"
+            className="flex-1 bg-transparent! border-0! py-4 text-base outline-none"
             style={{ boxShadow: 'none' }}
           />
-          <kbd className="hidden sm:block text-[10px] text-white/40 border border-white/15 rounded px-1.5 py-0.5">ESC</kbd>
+          <kbd className="hidden sm:block text-xs text-white/70 border border-white/15 rounded px-1.5 py-0.5">ESC</kbd>
         </div>
         <div className="max-h-[52vh] overflow-y-auto p-2">
           {items.length === 0 ? (
-            <p className="text-center text-sm text-white/40 py-10">Nada coincide con «{query}».</p>
+            <p className="text-center text-sm text-white/70 py-10">Nada coincide con «{query}».</p>
           ) : (
             groups.map(({ g, rows }) => (
               <div key={g} className="mb-1">
@@ -141,16 +135,16 @@ export default function CommandPalette() {
                       key={it.id}
                       onMouseEnter={() => setCursor(idx)}
                       onClick={() => go(it)}
-                      className={cn('w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left cursor-pointer transition-colors', cursor === idx ? 'bg-[var(--signal)]/10 shadow-[inset_0_0_0_1px_var(--portal-line-strong)]' : 'hover:bg-white/[0.04]')}
+                      className={cn('w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left cursor-pointer transition-colors', cursor === idx ? 'bg-[var(--signal)]/10' : 'hover:bg-white/[0.04]')}
                     >
                       <span className="w-8 h-8 rounded-xl bg-white/[0.06] flex items-center justify-center shrink-0 text-white/70">
                         <Icon className="w-4 h-4" />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-medium truncate">{it.label}</span>
-                        {it.hint && <span className="block text-xs text-white/40 truncate">{it.hint}</span>}
+                        {it.hint && <span className="block text-xs text-white/70 truncate">{it.hint}</span>}
                       </span>
-                      {cursor === idx && <CornerDownLeft className="w-3.5 h-3.5 text-white/40 shrink-0" />}
+                      {cursor === idx && <CornerDownLeft className="w-3.5 h-3.5 text-white/70 shrink-0" />}
                     </button>
                   );
                 })}

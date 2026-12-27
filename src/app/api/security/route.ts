@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { requireAgencyPrincipal } from '@/lib/agencyAccess';
 import { canManageTeam, getEffectiveOwnerId } from '@/lib/teamUtils';
+import { audit } from '@/lib/audit';
 import { blockIp, getClientIp, isValidIp, trustIp, unblockIp, untrustIp } from '@/lib/security';
 
 export const runtime = 'nodejs';
@@ -17,8 +18,8 @@ async function authenticate(req: NextRequest) {
   if (error || !user) return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
   const forbidden = await requireAgencyPrincipal(supabaseAdmin, user.id, req);
   if (forbidden) return { error: forbidden };
-  const { role } = await getEffectiveOwnerId(supabaseAdmin, user.id);
-  return { role };
+  const { role, ownerId } = await getEffectiveOwnerId(supabaseAdmin, user.id);
+  return { role, ownerId, userId: user.id };
 }
 
 // GET /api/security → IPs bloqueadas, eventos recientes y resumen
@@ -27,17 +28,24 @@ export async function GET(req: NextRequest) {
   if ('error' in auth) return auth.error;
 
   const since = new Date(Date.now() - 7 * 24 * 3600_000).toISOString();
-  const [blocked, events, trusted] = await Promise.all([
+  const [blocked, events, trusted, activity] = await Promise.all([
     supabaseAdmin.from('blocked_ips').select('*').order('blocked_at', { ascending: false }).limit(200),
     supabaseAdmin.from('security_events').select('*').gte('created_at', since).order('created_at', { ascending: false }).limit(300),
     supabaseAdmin.from('trusted_ips').select('*').order('last_seen', { ascending: false }).limit(100),
+    supabaseAdmin.from('audit_log').select('id, actor_id, action, target, ip, created_at').eq('owner_id', auth.ownerId).order('created_at', { ascending: false }).limit(100),
   ]);
   if (missingTable(blocked.error) || missingTable(events.error) || missingTable(trusted.error)) return NextResponse.json({ setup: true, myIp: getClientIp(req.headers) });
   if (blocked.error || events.error || trusted.error) return NextResponse.json({ error: 'No se pudo cargar la seguridad' }, { status: 500 });
 
+  // Quién es cada persona del registro
+  const actorIds = [...new Set((activity.data || []).map((a) => a.actor_id).filter(Boolean))];
+  const { data: people } = actorIds.length ? await supabaseAdmin.from('profiles').select('id, email, full_name').in('id', actorIds) : { data: [] };
+  const names = new Map((people || []).map((p) => [p.id, p.full_name || p.email]));
+  const log = (activity.data || []).map(({ actor_id, ...a }) => ({ ...a, who: names.get(actor_id) || 'Cuenta eliminada' }));
+
   const now = Date.now();
   const active = (blocked.data || []).filter((b: any) => !b.expires_at || new Date(b.expires_at).getTime() > now);
-  return NextResponse.json({ myIp: getClientIp(req.headers), blocked: active, events: events.data || [], trusted: trusted.data || [] });
+  return NextResponse.json({ myIp: getClientIp(req.headers), blocked: active, events: events.data || [], trusted: trusted.data || [], activity: log, canManage: canManageTeam(auth.role) });
 }
 
 // POST /api/security { ip, days? }  → bloqueo manual (days omitido = permanente)
@@ -53,6 +61,7 @@ export async function POST(req: NextRequest) {
 
   if (body.trust === true) {
     const { ok } = await trustIp(ip, String(body.label || 'Añadida a mano').trim(), false);
+    if (ok) await audit(req, auth, 'ip_trusted', ip);
     return ok ? NextResponse.json({ ok: true }) : NextResponse.json({ error: 'No se pudo registrar la IP' }, { status: 500 });
   }
 
@@ -60,6 +69,7 @@ export async function POST(req: NextRequest) {
   const days = Number(body.days);
   const ok = await blockIp(ip, 'Bloqueo manual', Number.isFinite(days) && days > 0 ? Math.min(days, 365) * 24 * 3600_000 : null, true);
   if (!ok) return NextResponse.json({ error: 'No se pudo bloquear: esa IP es de confianza. Quítala primero de la lista.' }, { status: 409 });
+  await audit(req, auth, 'ip_blocked', ip);
   return NextResponse.json({ ok: true });
 }
 
@@ -71,6 +81,8 @@ export async function DELETE(req: NextRequest) {
 
   const ip = req.nextUrl.searchParams.get('ip') || '';
   if (!isValidIp(ip)) return NextResponse.json({ error: 'IP no válida' }, { status: 400 });
-  const ok = req.nextUrl.searchParams.get('trusted') === '1' ? await untrustIp(ip) : await unblockIp(ip);
+  const isTrustedIp = req.nextUrl.searchParams.get('trusted') === '1';
+  const ok = isTrustedIp ? await untrustIp(ip) : await unblockIp(ip);
+  if (ok) await audit(req, auth, isTrustedIp ? 'ip_untrusted' : 'ip_unblocked', ip);
   return ok ? NextResponse.json({ ok: true }) : NextResponse.json({ error: 'No se pudo desbloquear' }, { status: 500 });
 }

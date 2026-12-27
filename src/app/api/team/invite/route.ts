@@ -4,8 +4,9 @@ import { resolveLeadMailer, sendLeadMail } from '@/lib/leadMailer';
 import { teamInviteEmail } from '@/lib/emailTemplates';
 import { checkRateLimit, isValidEmail } from '@/lib/validation';
 import { buildAppUrl } from '@/lib/config';
-import { getEffectiveOwnerId, canManageTeam } from '@/lib/teamUtils';
+import { getEffectiveOwnerId, canManageBilling, canManageTeam } from '@/lib/teamUtils';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { audit } from '@/lib/audit';
 import { requireAgencyPrincipal } from '@/lib/agencyAccess';
 
 
@@ -28,7 +29,7 @@ export async function POST(req: NextRequest) {
     // Rate limit: 10 invites per hour
     const rl = checkRateLimit(`team-invite:${user.id}`, 10, 60 * 60 * 1000);
     if (!rl.allowed) {
-      return NextResponse.json({ error: 'Too many invitations. Try again later.' }, { status: 429 });
+      return NextResponse.json({ error: 'Demasiadas invitaciones. Prueba más tarde.' }, { status: 429 });
     }
 
     // Resolve team context — admins of an existing team can also invite
@@ -37,7 +38,7 @@ export async function POST(req: NextRequest) {
 
     // Check: only owners and admins can invite team members
     if (!canManageTeam(ctx.role)) {
-      return NextResponse.json({ error: 'You do not have permission to invite team members' }, { status: 403 });
+      return NextResponse.json({ error: 'No tienes permiso para invitar' }, { status: 403 });
     }
 
     const { data: ownerProfile } = await supabaseAdmin
@@ -49,7 +50,7 @@ export async function POST(req: NextRequest) {
     const { email, role } = await req.json();
 
     if (!isValidEmail(email)) {
-      return NextResponse.json({ error: 'Invalid email format' }, { status: 400 });
+      return NextResponse.json({ error: 'El email no es válido' }, { status: 400 });
     }
 
     const normalizedEmail = email.toLowerCase().trim();
@@ -57,19 +58,23 @@ export async function POST(req: NextRequest) {
     // Validate role
     const validRoles = ['member', 'manager', 'admin'];
     if (role && !validRoles.includes(role)) {
-      return NextResponse.json({ error: 'Invalid role' }, { status: 400 });
+      return NextResponse.json({ error: 'Permiso no válido' }, { status: 400 });
+    }
+    // Igual que al cambiar un rol: un gestor no puede crear administradores (ni a través de otra cuenta suya)
+    if (role === 'admin' && !canManageBilling(ctx.role)) {
+      return NextResponse.json({ error: 'Solo el dueño o un administrador puede nombrar administradores' }, { status: 403 });
     }
 
     // Prevent self-invite
     if (normalizedEmail === user.email?.toLowerCase()) {
-      return NextResponse.json({ error: 'You cannot invite yourself' }, { status: 400 });
+      return NextResponse.json({ error: 'No puedes invitarte a ti' }, { status: 400 });
     }
 
     // Prevent inviting the team owner (if an admin is inviting)
     if (ctx.isTeamMember) {
       const { data: ownerAuth } = await supabaseAdmin.auth.admin.getUserById(effectiveOwnerId);
       if (ownerAuth?.user?.email?.toLowerCase() === normalizedEmail) {
-        return NextResponse.json({ error: 'This person is already the team owner' }, { status: 400 });
+        return NextResponse.json({ error: 'Esa persona ya es la dueña del equipo' }, { status: 400 });
       }
     }
 
@@ -82,7 +87,7 @@ export async function POST(req: NextRequest) {
       .maybeSingle();
 
     if (existing && existing.status !== 'removed') {
-      return NextResponse.json({ error: 'This email has already been invited' }, { status: 409 });
+      return NextResponse.json({ error: 'Ese email ya está invitado' }, { status: 409 });
     }
 
     const token = `tm_${randomBytes(24).toString('hex')}`;
@@ -110,9 +115,11 @@ export async function POST(req: NextRequest) {
 
       if (insertError) {
         console.error('Team invite insert error:', insertError);
-        return NextResponse.json({ error: `Failed to create invitation: ${insertError.message}` }, { status: 500 });
+        return NextResponse.json({ error: 'No se pudo crear la invitación' }, { status: 500 });
       }
     }
+
+    await audit(req, { ownerId: effectiveOwnerId, userId: user.id }, 'team_invited', role || 'member');
 
     // Send invite email
     const inviteUrl = buildAppUrl(`/invite/accept-team?token=${token}`);
@@ -122,7 +129,7 @@ export async function POST(req: NextRequest) {
     try {
       // Se envía con el mismo correo que los avisos (Resend o el SMTP de Ajustes), pero al invitado
       const mailer = await resolveLeadMailer(supabaseAdmin, effectiveOwnerId);
-      if (!mailer) throw new Error('No hay correo configurado (Ajustes → Pagos y email)');
+      if (!mailer) throw new Error('No hay correo configurado (Ajustes → Correo)');
       const mail = teamInviteEmail({ ownerName, role: role || 'member', inviteUrl });
       await sendLeadMail({ ...mailer, to: normalizedEmail }, { ...mail, idempotencyKey: `team-invite-${token}` });
       emailSent = true;

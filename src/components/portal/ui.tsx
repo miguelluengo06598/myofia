@@ -1,66 +1,61 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /** Página del panel: cabecera (título + acciones) fija y contenido con scroll, con el mismo ancho y márgenes en todas. */
-export function Page({
-  title,
-  subtitle,
-  actions,
-  children,
-  width = 'max-w-[1280px]',
-}: {
+export function Page({ title, subtitle, actions, tabs, children, width = 'max-w-[1240px]' }: {
   title: string;
   subtitle?: string;
   actions?: React.ReactNode;
+  /** Pestañas de la pantalla: quedan fijas bajo el título */
+  tabs?: React.ReactNode;
   children: React.ReactNode;
   width?: string;
 }) {
   return (
-    <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-      <header className="flex-shrink-0 px-4 md:px-8 pt-4 md:pt-6 pb-3">
-        <div className={cn('mx-auto w-full flex items-end justify-between gap-3', width)}>
+    <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
+      <header className="flex-shrink-0 px-4 md:px-8 pt-5 md:pt-7 pb-4">
+        <div className={cn('w-full flex items-center justify-between gap-3', width)}>
           <div className="min-w-0">
-            <h1 className="text-xl md:text-2xl font-semibold tracking-tight truncate">{title}</h1>
-            {subtitle && <p className="text-xs md:text-sm text-white/45 mt-0.5 truncate capitalize-first">{subtitle}</p>}
+            <h1 className="text-[22px] md:text-[28px] leading-tight">{title}</h1>
+            {subtitle && <p className="text-sm text-white/70 mt-1.5">{subtitle}</p>}
           </div>
           {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
         </div>
+        {tabs && <div className={cn('mt-3', width)}>{tabs}</div>}
       </header>
-      <div className="flex-1 overflow-y-auto overscroll-contain">
-        <div className={cn('px-4 md:px-8 pb-8 pt-2 mx-auto space-y-4 md:space-y-5', width)}>{children}</div>
+      <div className="flex-1 overflow-y-auto overscroll-contain px-4 md:px-8 pb-10 pt-1">
+        <div className={cn('space-y-5', width)}>{children}</div>
       </div>
     </div>
   );
 }
 
-/** Bloque con título y enlace opcional. */
-export function Panel({
-  title,
-  action,
-  children,
-  className,
-  delay = 0,
-}: {
-  title?: string;
-  action?: { label: string; href: string };
-  children: React.ReactNode;
-  className?: string;
-  delay?: number;
-}) {
+/** Pestañas de una pantalla. */
+export function Tabs<T extends string>({ value, onChange, items, label }: { value: T; onChange: (v: NoInfer<T>) => void; items: { id: NoInfer<T>; label: string; count?: number }[]; label: string }) {
   return (
-    <section className={cn('card-liquid rounded-3xl p-4 md:p-6 pn-in min-w-0', className)} style={{ animationDelay: `${delay}ms` }}>
+    <div className="pn-tabs" role="tablist" aria-label={label}>
+      {items.map((t) => (
+        <button key={t.id} type="button" role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)} className="pn-tab">
+          {t.label}{t.count ? <span className="ml-1.5 text-white/60 tabular-nums">{t.count}</span> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Bloque con título, explicación y enlace opcionales. */
+export function Panel({ title, text, action, children, className }: { title?: string; text?: string; action?: { label: string; href: string }; children?: React.ReactNode; className?: string }) {
+  return (
+    <section className={cn('card-liquid p-4 md:p-6 min-w-0', className)}>
       {title && (
-        <div className="flex items-center justify-between gap-3 mb-4">
-          <h2 className="pn-title">{title}</h2>
-          {action && (
-            <Link href={action.href} className="inline-flex items-center gap-1 text-xs text-white/45 hover:text-[var(--signal)] transition-colors">
-              {action.label} <ArrowUpRight className="w-3.5 h-3.5" />
-            </Link>
-          )}
+        <div className="mb-4">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-[17px] font-semibold">{title}</h2>
+            {action && <Link href={action.href} className="text-sm text-white/75 underline underline-offset-4 decoration-white/30 hover:text-[var(--signal)] shrink-0">{action.label}</Link>}
+          </div>
+          {text && <p className="text-sm text-white/70 mt-1 max-w-2xl">{text}</p>}
         </div>
       )}
       {children}
@@ -68,82 +63,25 @@ export function Panel({
   );
 }
 
-/** Número que sube hasta su valor al aparecer (respeta «reducir movimiento»). */
-export function CountUp({ value, format }: { value: number; format?: (n: number) => string }) {
-  const [shown, setShown] = useState(value);
-  const from = useRef(0);
-  useEffect(() => {
-    if (typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setShown(value);
-      return;
-    }
-    const start = performance.now();
-    const origin = from.current;
-    let raf = 0;
-    const tick = (t: number) => {
-      const p = Math.min(1, (t - start) / 700);
-      const eased = 1 - Math.pow(1 - p, 3);
-      setShown(origin + (value - origin) * eased);
-      if (p < 1) raf = requestAnimationFrame(tick);
-      else from.current = value;
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value]);
-  const n = Math.round(shown);
-  return <>{format ? format(n) : n.toLocaleString('es-ES')}</>;
-}
-
-/** Mini gráfica de línea con área; una sola serie. */
-export function Sparkline({ data, className }: { data: number[]; className?: string }) {
-  const w = 120;
-  const h = 36;
-  const max = Math.max(1, ...data);
-  const pts = data.map((v, i) => [(i / Math.max(1, data.length - 1)) * w, h - 3 - (v / max) * (h - 8)] as const);
-  const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
-  const area = `${line} L${w} ${h} L0 ${h} Z`;
-  const id = useRef(`sp${Math.random().toString(36).slice(2, 8)}`).current;
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} className={cn('w-full h-9', className)} preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="var(--signal)" stopOpacity="0.35" />
-          <stop offset="100%" stopColor="var(--signal)" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={area} fill={`url(#${id})`} />
-      <path d={line} fill="none" stroke="var(--signal)" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}
-
 export function Skeleton({ className }: { className?: string }) {
   return <div className={cn('pn-skeleton', className)} aria-hidden="true" />;
 }
 
-/** Pantalla vacía con icono. */
-export function EmptyState({ icon, title, text, action }: { icon: React.ReactNode; title: string; text?: string; action?: React.ReactNode }) {
+/** Zona sin datos: dice qué aparecerá aquí y, si procede, qué hacer. */
+export function EmptyState({ icon, title, text, action }: { icon?: React.ReactNode; title: string; text?: string; action?: React.ReactNode }) {
   return (
-    <div className="text-center py-14 px-4">
-      <div className="w-14 h-14 rounded-2xl mx-auto mb-4 flex items-center justify-center bg-[var(--signal)]/10 border border-[var(--portal-line-strong)] text-[var(--signal)] shadow-[0_0_28px_-8px_var(--portal-glow)]">
-        {icon}
-      </div>
-      <h3 className="text-base font-semibold mb-1">{title}</h3>
-      {text && <p className="text-sm text-white/50 max-w-sm mx-auto">{text}</p>}
+    <div className="py-8 px-4 flex flex-col items-center text-center">
+      {icon && <span className="mb-3 text-white/60" aria-hidden="true">{icon}</span>}
+      <h3 className="text-base font-semibold">{title}</h3>
+      {text && <p className="text-sm text-white/70 max-w-sm mt-1">{text}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }
 
-/** «en 2 h 15 min», «en 12 min», «ahora»… para una llamada. */
-export function untilLabel(iso: string, now: number = Date.now()): string {
-  const diff = new Date(iso).getTime() - now;
-  const mins = Math.round(diff / 60000);
-  if (mins <= 0 && mins > -30) return 'Ahora';
-  if (mins <= -30) return 'Ya pasó';
-  if (mins < 60) return `en ${mins} min`;
-  const h = Math.floor(mins / 60);
-  if (h < 24) return `en ${h} h${mins % 60 ? ` ${mins % 60} min` : ''}`;
-  const d = Math.round(h / 24);
-  return `en ${d} ${d === 1 ? 'día' : 'días'}`;
+export type Msg = { ok: boolean; text: string } | null;
+
+/** Resultado de guardar algo. */
+export function Notice({ msg }: { msg: Msg }) {
+  return <p role="status" className={cn('text-sm', !msg && 'sr-only', msg?.ok ? 'text-[var(--signal)]' : 'text-red-300')}>{msg?.text}</p>;
 }

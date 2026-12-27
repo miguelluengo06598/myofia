@@ -1,250 +1,114 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/components/AuthContext';
+import { usePortalRoleContext } from '@/app/portal/context';
+import { EmptyState, Notice, Skeleton, type Msg } from '@/components/portal/ui';
+import { ROLE_HELP, ROLE_LABEL } from '@/lib/roles';
+
+type Role = keyof typeof ROLE_HELP;
 
 interface TeamMember {
   id: string;
   email: string;
-  role: string;
+  role: Role;
   status: string;
-  invited_at: string;
-  accepted_at: string | null;
 }
 
+/** Invitar a personas, cambiar su permiso o quitarles el acceso. */
 export function TeamMembers() {
-  const { session } = useAuth();
-  const [members, setMembers] = useState<TeamMember[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { session, user } = useAuth();
+  const { teamRole } = usePortalRoleContext();
+  const token = session?.access_token;
+  const [members, setMembers] = useState<TeamMember[] | null>(null);
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState<string>('member');
-  const [inviting, setInviting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
-  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  const [role, setRole] = useState<Role>('member');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
 
-  const fetchMembers = useCallback(async () => {
-    if (!session?.access_token) return;
+  const isAdmin = teamRole === 'owner' || teamRole === 'admin';
+  const roles = (Object.keys(ROLE_HELP) as Role[]).filter((r) => isAdmin || r !== 'admin');
+
+  const call = useCallback(async (url: string, method = 'GET', body?: unknown) => {
+    const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'No se pudo completar');
+    return data;
+  }, [token]);
+
+  const load = useCallback(async () => {
+    if (!token) return;
     try {
-      const res = await fetch('/api/team/members', {
-        headers: { Authorization: `Bearer ${session.access_token}` },
-      });
-      const data = await res.json();
-      if (res.ok) setMembers(data.members || []);
-    } catch (e) {
-      console.error('Failed to load team members:', e);
-    } finally {
-      setLoading(false);
-    }
-  }, [session?.access_token]);
-
-  useEffect(() => { fetchMembers(); }, [fetchMembers]);
-
-  useEffect(() => {
-    if (!success) return;
-    const t = setTimeout(() => setSuccess(null), 4000);
-    return () => clearTimeout(t);
-  }, [success]);
-
-  const handleInvite = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim() || !session?.access_token) return;
-
-    setInviting(true);
-    setError(null);
-    setSuccess(null);
-
-    try {
-      const res = await fetch('/api/team/invite', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({ email: email.trim(), role }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Failed to send invitation');
-        return;
-      }
-
-      if (data.emailSent === false) {
-        setSuccess(`Invitation created for ${email.trim()} but email delivery failed — check your SMTP settings.`);
-      } else {
-        setSuccess(`Invitation sent to ${email.trim()}`);
-      }
-      setEmail('');
-      fetchMembers();
+      setMembers((await call('/api/team/members')).members || []);
     } catch {
-      setError('Failed to send invitation');
-    } finally {
-      setInviting(false);
+      setMembers([]);
+      setMsg({ ok: false, text: 'No se pudo cargar el equipo.' });
     }
-  };
+  }, [token, call]);
+  useEffect(() => { load(); }, [load]);
 
-  const handleRemove = async (memberId: string) => {
-    if (!session?.access_token) return;
-
+  const run = async (key: string, action: () => Promise<string>) => {
+    setBusy(key);
+    setMsg(null);
     try {
-      const res = await fetch(`/api/team/members/${memberId}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${session.access_token}` },
-      });
-
-      if (res.ok) {
-        setMembers(prev => prev.filter(m => m.id !== memberId));
-      }
+      setMsg({ ok: true, text: await action() });
+      await load();
     } catch (e) {
-      console.error('Failed to remove member:', e);
+      setMsg({ ok: false, text: e instanceof Error ? e.message : 'No se pudo completar' });
     } finally {
-      setConfirmRemove(null);
+      setBusy(null);
     }
   };
 
-  const handleRoleChange = async (memberId: string, newRole: string) => {
-    if (!session?.access_token) return;
-
-    try {
-      const res = await fetch(`/api/team/members/${memberId}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({ role: newRole }),
-      });
-
-      if (res.ok) {
-        setMembers(prev => prev.map(m => m.id === memberId ? { ...m, role: newRole } : m));
-      }
-    } catch (e) {
-      console.error('Failed to update role:', e);
-    }
+  const invite = (e: React.FormEvent) => {
+    e.preventDefault();
+    const to = email.trim();
+    run('invite', async () => {
+      const data = await call('/api/team/invite', 'POST', { email: to, role });
+      setEmail('');
+      return data.emailSent === false ? `Invitación creada para ${to}, pero no se pudo enviar el correo. Revisa Ajustes → Correo.` : `Invitación enviada a ${to}. Caduca en 7 días.`;
+    });
   };
-
-  const activeCount = members.filter(m => m.status === 'accepted').length;
-  const pendingCount = members.filter(m => m.status === 'pending').length;
 
   return (
-    <div className='bg-gray-900/50 p-6 rounded-lg border border-gray-800'>
-      <p className='text-white/60 text-sm mb-6'>
-        Invita a personas de tu equipo para que gestionen solicitudes, llamadas y clientes contigo.
-      </p>
-
-      {/* Invite Form */}
-      <form onSubmit={handleInvite} className='mb-6'>
-        <div className='flex flex-col sm:flex-row gap-3'>
-          <input
-            type='email'
-            value={email}
-            onChange={e => { setEmail(e.target.value); setError(null); setSuccess(null); }}
-            placeholder='team@example.com'
-            className='flex-1 px-4 py-3 card-liquid rounded-lg text-white placeholder:text-gray-500 focus:ring-2 focus:ring-olive-500 focus:border-olive-500 text-sm'
-          />
-          <select
-            value={role}
-            onChange={e => setRole(e.target.value)}
-            className='px-4 py-3 card-liquid rounded-lg text-white text-sm focus:ring-2 focus:ring-olive-500 focus:border-olive-500'
-          >
-            <option value='member'>Member (read-only)</option>
-            <option value='manager'>Manager (no billing)</option>
-            <option value='admin'>Admin (full access)</option>
-          </select>
-          <button
-            type='submit'
-            disabled={inviting || !email.trim()}
-            className='px-4 py-3 bg-olive-500 text-black hover:bg-olive-400 disabled:bg-gray-400 disabled:text-gray-600 rounded-full text-sm font-medium transition-colors whitespace-nowrap'
-          >
-            {inviting ? <Loader2 className='h-4 w-4 animate-spin mx-auto' /> : 'Send Invite'}
-          </button>
+    <div className="space-y-6">
+      <form onSubmit={invite} className="space-y-3">
+        <div className="grid sm:grid-cols-[1fr_12rem_auto] gap-3 items-end">
+          <label className="block"><span className="pn-label">Email</span><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="persona@empresa.com" className="pn-field" /></label>
+          <label className="block"><span className="pn-label">Permiso</span>
+            <select value={role} onChange={(e) => setRole(e.target.value as Role)} className="pn-field">{roles.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
+          </label>
+          <button type="submit" disabled={busy === 'invite' || !email.trim()} className="pn-btn portal-cta">{busy === 'invite' && <Loader2 className="w-4 h-4 animate-spin" />} Invitar</button>
         </div>
-
-        {error && <p className='mt-2 text-sm text-red-400'>{error}</p>}
-        {success && <p className='mt-2 text-sm text-olive-400'>{success}</p>}
+        <p className="text-sm text-white/70">{ROLE_LABEL[role]}: {ROLE_HELP[role]}</p>
       </form>
+      <Notice msg={msg} />
 
-      {/* Members Table */}
-      {loading ? (
-        <div className='flex items-center justify-center py-8'>
-          <Loader2 className='h-5 w-5 animate-spin text-gray-400' />
-        </div>
-      ) : members.length === 0 ? (
-        <p className='text-white/40 text-sm text-center py-6'>No team members yet.</p>
+      {members === null ? <Skeleton className="h-24" /> : members.length === 0 ? (
+        <EmptyState title="Solo estás tú" text="Cuando invites a alguien aparecerá aquí." />
       ) : (
-        <>
-          {/* Stats */}
-          <div className='flex gap-4 mb-4 text-xs text-white/40'>
-            <span>{activeCount} active</span>
-            {pendingCount > 0 && <span>{pendingCount} pending</span>}
-          </div>
-
-          {/* Header */}
-          <div className='hidden sm:grid grid-cols-[1fr_120px_80px_80px] gap-3 px-3 pb-2 text-xs text-white/40 border-b border-gray-800'>
-            <span>Email</span>
-            <span>Role</span>
-            <span>Status</span>
-            <span></span>
-          </div>
-
-          {/* Rows */}
-          <div className='divide-y divide-gray-800/50'>
-            {members.map(member => {
-              const isConfirming = confirmRemove === member.id;
-
-              return (
-                <div
-                  key={member.id}
-                  className='flex flex-col sm:grid sm:grid-cols-[1fr_120px_80px_80px] gap-2 sm:gap-3 items-start sm:items-center px-3 py-3'
-                >
-                  <span className='text-white text-sm truncate w-full'>{member.email}</span>
-
-                  <select
-                    value={member.role}
-                    onChange={e => handleRoleChange(member.id, e.target.value)}
-                    className='px-2 py-1 card-liquid rounded text-xs text-white focus:ring-1 focus:ring-olive-500'
-                  >
-                    <option value='member'>Member</option>
-                    <option value='manager'>Manager</option>
-                    <option value='admin'>Admin</option>
-                  </select>
-
-                  <span className={`text-xs ${member.status === 'accepted' ? 'text-olive-400' : 'text-white/50'}`}>
-                    {member.status === 'accepted' ? 'Active' : 'Pending'}
-                  </span>
-
-                  <div className='flex justify-end w-full sm:w-auto'>
-                    {isConfirming ? (
-                      <div className='flex items-center gap-1'>
-                        <button
-                          onClick={() => handleRemove(member.id)}
-                          className='px-2 py-1 rounded text-xs text-red-400 hover:bg-red-900/20 transition-colors'
-                        >
-                          Yes
-                        </button>
-                        <button
-                          onClick={() => setConfirmRemove(null)}
-                          className='px-2 py-1 rounded text-xs text-white/40 hover:text-white transition-colors'
-                        >
-                          No
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        onClick={() => setConfirmRemove(member.id)}
-                        className='px-2 py-1 rounded text-xs text-white/40 hover:text-red-400 transition-colors'
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
+        <ul className="divide-y divide-white/10 border-t border-[var(--portal-line)]">
+          {members.map((m) => {
+            const locked = m.email.toLowerCase() === user?.email?.toLowerCase() || (m.role === 'admin' && !isAdmin);
+            return (
+              <li key={m.id} className="flex flex-wrap items-center gap-3 py-3">
+                <div className="min-w-0 flex-1 basis-52">
+                  <div className="text-[15px] font-medium truncate">{m.email}</div>
+                  {m.status !== 'accepted' && <div className="text-sm text-white/70">Invitación sin aceptar</div>}
                 </div>
-              );
-            })}
-          </div>
-        </>
+                {locked ? <span className="text-sm text-white/75">{ROLE_LABEL[m.role]}</span> : (
+                  <>
+                    <select value={m.role} disabled={!!busy} onChange={(e) => { const next = e.target.value; run(m.id, async () => { await call(`/api/team/members/${m.id}`, 'PATCH', { role: next }); return 'Permiso cambiado.'; }); }} aria-label={`Permiso de ${m.email}`} className="pn-field w-44!">
+                      {roles.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+                    </select>
+                    <button type="button" disabled={!!busy} onClick={() => confirm(`¿Quitar el acceso a ${m.email}?`) && run(m.id, async () => { await call(`/api/team/members/${m.id}`, 'DELETE'); return `${m.email} ya no tiene acceso.`; })} className="pn-btn pn-btn-danger">Quitar</button>
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
     </div>
   );

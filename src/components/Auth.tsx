@@ -67,8 +67,6 @@ export default function Auth({ onSuccess, initialMode = 'signin', redirectTo, lo
           ? `${siteUrl}/auth/callback?next=${encodeURIComponent(redirectTo)}`
           : `${siteUrl}/auth/callback`;
 
-        console.log('🔐 Sign-up using redirect URL:', callbackUrl);
-
         const { error } = await supabase.auth.signUp({
           email,
           password,
@@ -155,13 +153,13 @@ export default function Auth({ onSuccess, initialMode = 'signin', redirectTo, lo
   };
 
   return (
-    <div className='w-full max-w-md space-y-8'>
+    <div className='w-full'>
       <div>
-        <h2 className='mt-6 text-center text-3xl font-bold tracking-tight text-white'>
+        <h1>
           {mode === 'reset' ? 'Restablece tu contraseña' : mode === 'signin' ? 'Accede a tu cuenta' : 'Crea tu cuenta'}
-        </h2>
+        </h1>
         {mode === 'reset' && (
-          <p className='mt-2 text-center text-sm text-white/60'>
+          <p className='mt-2 text-sm text-white/60'>
             Introduce tu email y te enviaremos un enlace para restablecerla
           </p>
         )}

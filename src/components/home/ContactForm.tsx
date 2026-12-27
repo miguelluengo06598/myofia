@@ -1,11 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowUpRight, CheckCircle2, Loader2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
 
-const inputClass =
-  'w-full bg-transparent border-b border-white/20 focus:border-[var(--signal)] outline-none py-3 text-base transition-colors placeholder:text-white/40';
-const labelClass = 'block text-xs uppercase tracking-widest text-white/40 mb-1';
+const inputClass = 'g-field';
+const labelClass = 'g-label';
 
 /** Formulario de contacto general: llega como propuesta al panel (Leads). */
 export default function ContactForm() {
@@ -45,15 +44,15 @@ export default function ContactForm() {
     return (
       <div role="status" className="py-12 text-center">
         <CheckCircle2 className="w-12 h-12 mx-auto text-[var(--signal)]" aria-hidden="true" />
-        <h3 className="font-kinetic font-black uppercase text-2xl mt-5">Mensaje enviado</h3>
-        <p className="text-white/60 mt-3 max-w-sm mx-auto">Gracias. Te respondemos por email en menos de 24 h laborables.</p>
+        <h3 className="text-2xl font-semibold mt-5">Mensaje enviado</h3>
+        <p className="g-soft mt-3 max-w-sm mx-auto">Gracias. Te respondemos por email en menos de 24 h laborables.</p>
       </div>
     );
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-6" aria-label="Contacto">
-      <div className="grid sm:grid-cols-2 gap-6">
+    <form onSubmit={onSubmit} className="grid gap-5" aria-label="Contacto">
+      <div className="grid sm:grid-cols-2 gap-5">
         <div>
           <label htmlFor="contact-name" className={labelClass}>Nombre</label>
           <input id="contact-name" name="name" required autoComplete="name" className={inputClass} placeholder="Cómo te llamas…" />
@@ -73,15 +72,15 @@ export default function ContactForm() {
       </div>
       <div>
         <label htmlFor="contact-message" className={labelClass}>¿Qué necesitas?</label>
-        <textarea id="contact-message" name="message" required rows={4} className={`${inputClass} resize-none`} placeholder="Cuéntanos tu idea, tu producto o tu duda…" />
+        <textarea id="contact-message" name="message" required rows={4} className={`${inputClass} resize-none`} placeholder="Qué vendes, cómo te llegan los contactos y qué te gustaría automatizar…" />
       </div>
       {/* Señuelo para bots: las personas no lo ven */}
       <input name="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
-      {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
-      <button type="submit" disabled={status === 'sending'} className="btn-signal w-fit disabled:opacity-60">
+      {error && <p role="alert" className="text-sm text-[#ffb4a8]">{error}</p>}
+      <button type="submit" disabled={status === 'sending'} className="btn-main w-full sm:w-fit">
         {status === 'sending' ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
         Enviar mensaje
-        <span className="btn-dot"><ArrowUpRight className="w-4 h-4" aria-hidden="true" /></span>
+        <ArrowRight className="w-4 h-4" aria-hidden="true" />
       </button>
     </form>
   );

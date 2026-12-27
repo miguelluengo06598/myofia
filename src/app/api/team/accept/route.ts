@@ -1,10 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { checkRateLimit } from '@/lib/validation';
+import { getClientIp } from '@/lib/security';
+
+const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 
 // GET: Validate token and return invite info
 export async function GET(req: NextRequest) {
   try {
+    if (!checkRateLimit(`invite-view:${getClientIp(req.headers)}`, 30, 60_000).allowed) {
+      return NextResponse.json({ error: 'Demasiadas peticiones. Espera un minuto.' }, { status: 429 });
+    }
     const token = req.nextUrl.searchParams.get('token');
     if (!token || !token.startsWith('tm_')) {
       return NextResponse.json({ error: 'Invalid token' }, { status: 400 });
@@ -12,7 +19,7 @@ export async function GET(req: NextRequest) {
 
     const { data: invite, error } = await supabaseAdmin
       .from('team_members')
-      .select('id, email, role, status, owner_id')
+      .select('id, email, role, status, owner_id, invited_at')
       .eq('token', token)
       .maybeSingle();
 
@@ -22,6 +29,10 @@ export async function GET(req: NextRequest) {
 
     if (invite.status !== 'pending') {
       return NextResponse.json({ error: 'This invitation has already been used' }, { status: 410 });
+    }
+
+    if (invite.invited_at && new Date(invite.invited_at).getTime() + INVITE_TTL_MS < Date.now()) {
+      return NextResponse.json({ error: 'This invitation has expired' }, { status: 410 });
     }
 
     // Get owner name
@@ -59,7 +70,7 @@ export async function POST(req: NextRequest) {
     }
 
     const { token } = await req.json();
-    if (!token || !token.startsWith('tm_')) {
+    if (typeof token !== 'string' || !token.startsWith('tm_')) {
       return NextResponse.json({ error: 'Invalid token' }, { status: 400 });
     }
 
@@ -79,7 +90,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Expire after 7 days (use invited_at as source of truth, compatible with older DB schema)
-    if (invite.invited_at && new Date(invite.invited_at).getTime() + 7 * 24 * 60 * 60 * 1000 < Date.now()) {
+    if (invite.invited_at && new Date(invite.invited_at).getTime() + INVITE_TTL_MS < Date.now()) {
       return NextResponse.json({ error: 'This invitation has expired' }, { status: 410 });
     }
 

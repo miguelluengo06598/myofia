@@ -1,20 +1,10 @@
 'use client';
 
 import { createContext, useContext } from 'react';
-import type { PortalRole } from '@/components/portal/usePortalRole';
+import type { PortalRoleInfo } from '@/components/portal/usePortalRole';
 
-// Shared role context so child pages can access role without re-querying
-interface PortalRoleContextValue {
-  role: PortalRole;
-  passkeyRequired: boolean;
-  loading: boolean;
-}
-
-export const PortalRoleContext = createContext<PortalRoleContextValue>({
-  role: 'free',
-  passkeyRequired: false,
-  loading: true,
-});
+/** Rol y permisos de quien usa el panel, para no volver a preguntarlos en cada pantalla. */
+export const PortalRoleContext = createContext<PortalRoleInfo>({ role: 'free', passkeyRequired: false, teamRole: null, passkeys: 0, loading: true });
 
 export function usePortalRoleContext() {
   return useContext(PortalRoleContext);

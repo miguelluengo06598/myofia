@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
-import { isAgencyPrincipal } from '@/lib/agencyAccess';
+import { getSiteOwnerId, isAgencyPrincipal } from '@/lib/agencyAccess';
 import { mustUsePasskey } from '@/lib/passkeys';
+import { audit } from '@/lib/audit';
+import { checkRateLimit } from '@/lib/validation';
 import { alertNewAdminIp, countRecentByDetail, getClientIp, isBlocked, reportSuspicious, trustIp } from '@/lib/security';
 
 export const runtime = 'nodejs';
@@ -24,6 +26,11 @@ export async function POST(req: NextRequest) {
   const userAgent = req.headers.get('user-agent');
 
   if (await isBlocked(ip)) return new NextResponse('Acceso denegado', { status: 403, headers: { 'Cache-Control': 'no-store' } });
+
+  // También frena a las IPs de confianza, que nunca se bloquean
+  if (!checkRateLimit(`login:${ip}`, 15, 60_000).allowed) {
+    return NextResponse.json({ error: 'Demasiados intentos. Espera un minuto.' }, { status: 429 });
+  }
 
   const body = await req.json().catch(() => null);
   const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
@@ -70,6 +77,8 @@ export async function POST(req: NextRequest) {
   try {
     if (await isAgencyPrincipal(supabaseAdmin, data.user.id)) {
       const { isNew } = await trustIp(ip, `Acceso de ${email}`, true);
+      const ownerId = await getSiteOwnerId(supabaseAdmin);
+      if (ownerId) await audit(req, { ownerId, userId: data.user.id }, 'login', 'Contraseña');
       if (isNew) await alertNewAdminIp(ip, email, userAgent);
     }
   } catch {

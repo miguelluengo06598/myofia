@@ -219,6 +219,18 @@ CREATE TABLE IF NOT EXISTS trusted_ips (
   auto BOOLEAN NOT NULL DEFAULT TRUE
 );
 
+-- Actividad del equipo en el panel: quién hizo qué (sin datos de clientes). Se borra sola a los 180 días.
+CREATE TABLE IF NOT EXISTS audit_log (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  actor_id UUID,
+  action TEXT NOT NULL,
+  target TEXT,
+  ip TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_audit_log_owner ON audit_log(owner_id, created_at DESC);
+
 -- ============================================
 -- 8. Permisos: todo pasa por el servidor (clave de servicio).
 --    Desde el navegador solo se lee el propio perfil y se cambia la marca y el nombre.
@@ -235,6 +247,7 @@ ALTER TABLE passkey_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE security_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE blocked_ips ENABLE ROW LEVEL SECURITY;
 ALTER TABLE trusted_ips ENABLE ROW LEVEL SECURITY;
+ALTER TABLE audit_log ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Users can view own profile" ON profiles;
 CREATE POLICY "Users can view own profile" ON profiles FOR SELECT TO authenticated USING ((SELECT auth.uid()) = id);
@@ -247,9 +260,9 @@ GRANT SELECT (id, full_name, email, avatar_url, business_name, agency_logo_url, 
 GRANT UPDATE (business_name, agency_logo_url, full_name, avatar_url, updated_at) ON profiles TO authenticated;
 
 REVOKE ALL ON team_members, leads, avatars, video_requests, private_pages, passkeys, passkey_challenges,
-  passkey_sessions, security_events, blocked_ips, trusted_ips FROM anon, authenticated;
+  passkey_sessions, security_events, blocked_ips, trusted_ips, audit_log FROM anon, authenticated;
 GRANT ALL ON profiles, team_members, leads, avatars, video_requests, private_pages, passkeys, passkey_challenges,
-  passkey_sessions, security_events, blocked_ips, trusted_ips TO service_role;
+  passkey_sessions, security_events, blocked_ips, trusted_ips, audit_log TO service_role;
 
 -- Las funciones de los triggers no se pueden llamar desde la API
 REVOKE EXECUTE ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated;

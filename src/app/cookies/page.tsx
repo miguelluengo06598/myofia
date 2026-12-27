@@ -34,7 +34,7 @@ export default function CookiesPage() {
           <tr>
             <td><code>sb-…-auth-token</code> (Supabase)</td>
             <td>Técnica (propia)</td>
-            <td>Mantener tu sesión iniciada en el área de cliente y en el panel.</td>
+            <td>Mantener tu sesión iniciada en el panel.</td>
             <td>Sesión / hasta cerrar sesión</td>
           </tr>
           <tr>

@@ -2,11 +2,13 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, CheckCircle2, Clapperboard, ExternalLink, Inbox, KeyRound, Lock, MessageCircle, UserRound } from 'lucide-react';
+import { ChevronRight, Clapperboard, Fingerprint, Inbox, LockKeyhole, MessageCircle, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/components/AuthContext';
 import { useLeadsContext, newRequests } from '@/app/portal/leads/context';
-import { statusMeta, timeAgo, whatsappUrl } from '@/components/portal/leadMeta';
-import { CountUp, EmptyState, Page, Panel, Skeleton } from '@/components/portal/ui';
+import { usePortalRoleContext } from '@/app/portal/context';
+import { timeAgo, whatsappUrl } from '@/components/portal/leadMeta';
+import { EmptyState, Page, Panel, Skeleton } from '@/components/portal/ui';
+import { PASSKEYS_REQUIRED } from '@/lib/passkeyConstants';
 import { STATUS_LABEL, type VideoStatus } from '@/lib/videos';
 import { cn } from '@/lib/utils';
 
@@ -17,150 +19,110 @@ interface VideoRow {
   avatar_name: string;
   status: VideoStatus;
   due_date: string | null;
-  created_at: string;
-}
-
-function greeting(): string {
-  const h = Number(new Intl.DateTimeFormat('es-ES', { hour: 'numeric', hour12: false, timeZone: 'Europe/Madrid' }).format(new Date()));
-  return h < 6 ? 'Buenas noches' : h < 14 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches';
 }
 
 const dueLabel = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+const madridToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
 
 export default function AdminDashboard() {
   const { leads, loading } = useLeadsContext();
-  const { user, session } = useAuth();
+  const { session } = useAuth();
+  const { passkeys } = usePortalRoleContext();
   const [videos, setVideos] = useState<VideoRow[] | null>(null);
-  const [proposal, setProposal] = useState<{ hasPassword: boolean; setup: boolean } | null>(null);
+  const [videosFailed, setVideosFailed] = useState(false);
+  const [proposalReady, setProposalReady] = useState<boolean | null>(null);
 
   useEffect(() => {
     const token = session?.access_token;
     if (!token) return;
-    const headers = { Authorization: `Bearer ${token}` };
-    fetch('/api/videos', { headers }).then((r) => r.json()).then((d) => setVideos(d.requests || [])).catch(() => setVideos([]));
-    fetch('/api/agency/private-page?slug=propuesta', { headers }).then((r) => r.json()).then((d) => setProposal({ hasPassword: !!d.hasPassword, setup: !!d.setup })).catch(() => {});
+    const get = (url: string) => fetch(url, { headers: { Authorization: `Bearer ${token}` } }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
+    get('/api/videos').then((d) => setVideos(d.requests || [])).catch(() => { setVideos([]); setVideosFailed(true); });
+    get('/api/agency/private-page?slug=propuesta').then((d) => setProposalReady(!!d.hasPassword)).catch(() => {});
   }, [session?.access_token]);
 
-  const stats = useMemo(() => {
-    const vs = videos || [];
-    const active = vs.filter((v) => v.status !== 'delivered' && v.status !== 'cancelled');
-    const today = new Date().toISOString().slice(0, 10);
+  const today = madridToday();
+  const data = useMemo(() => {
+    const active = (videos || [])
+      .filter((v) => v.status !== 'delivered' && v.status !== 'cancelled')
+      .sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999'));
     return {
-      newList: newRequests(leads),
-      active: active.sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999')),
-      late: active.filter((v) => v.due_date && v.due_date < today).length,
-      delivered: vs.filter((v) => v.status === 'delivered').length,
+      waiting: newRequests(leads),
+      contacted: leads.filter((l) => l.status === 'contacted').length,
       won: leads.filter((l) => l.status === 'won').length,
+      active,
+      late: active.filter((v) => v.due_date && v.due_date < today).length,
     };
-  }, [leads, videos]);
+  }, [leads, videos, today]);
 
-  const todayLabel = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' }).format(new Date());
-  const firstName = (user?.email || '').split('@')[0].split(/[._-]/)[0];
+  const dateLabel = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' }).format(new Date());
+  const subtitle = dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1);
 
   if (loading) {
     return (
-      <Page title="Resumen" subtitle={todayLabel}>
-        <Skeleton className="h-52" />
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28" />)}</div>
+      <Page title="Inicio" subtitle={subtitle}>
+        <Skeleton className="h-24" />
+        <div className="grid gap-5 xl:grid-cols-2"><Skeleton className="h-72" /><Skeleton className="h-72" /></div>
       </Page>
     );
   }
 
-  const todos: { n: number; label: string; href: string; icon: React.ReactNode }[] = [
-    { n: stats.newList.length, label: stats.newList.length === 1 ? 'solicitud por responder' : 'solicitudes por responder', href: '/portal/leads', icon: <Inbox className="w-4 h-4" /> },
-    { n: stats.late, label: stats.late === 1 ? 'vídeo fuera de fecha' : 'vídeos fuera de fecha', href: '/portal/videos', icon: <Clapperboard className="w-4 h-4" /> },
-    { n: proposal && !proposal.hasPassword ? 1 : 0, label: 'propuesta sin clave', href: '/portal/propuestas', icon: <KeyRound className="w-4 h-4" /> },
-  ].filter((t) => t.n > 0);
+  const pending: { icon: LucideIcon; text: string; href: string }[] = [];
+  if (data.late) pending.push({ icon: Clapperboard, text: data.late === 1 ? 'Un vídeo ha pasado su fecha de entrega' : `${data.late} vídeos han pasado su fecha de entrega`, href: '/portal/videos' });
+  if (proposalReady === false) pending.push({ icon: LockKeyhole, text: 'Pon una clave a la propuesta para poder enviarla', href: '/portal/propuestas' });
+  if (passkeys < PASSKEYS_REQUIRED) pending.push({ icon: Fingerprint, text: passkeys ? 'Registra un segundo dispositivo para proteger el panel con tu huella' : 'Protege el panel con tu huella o tu cara', href: '/portal/security' });
 
-  const kpis = [
-    { label: 'Solicitudes nuevas', value: stats.newList.length, href: '/portal/leads', icon: <Inbox className="w-4 h-4" /> },
-    { label: 'Vídeos en curso', value: stats.active.length, href: '/portal/videos', icon: <Clapperboard className="w-4 h-4" /> },
-    { label: 'Vídeos entregados', value: stats.delivered, href: '/portal/videos', icon: <CheckCircle2 className="w-4 h-4" /> },
-    { label: 'Clientes ganados', value: stats.won, href: '/portal/leads', icon: <UserRound className="w-4 h-4" /> },
+  const stages = [
+    { label: 'Por responder', value: data.waiting.length, href: '/portal/leads?estado=new', hot: data.waiting.length > 0 },
+    { label: 'Contactadas', value: data.contacted, href: '/portal/leads?estado=contacted' },
+    { label: 'Ganadas', value: data.won, href: '/portal/leads?estado=won' },
+    { label: 'Vídeos en curso', value: videos === null || videosFailed ? '–' : data.active.length, href: '/portal/videos' },
   ];
 
   return (
-    <Page title="Resumen" subtitle={`${greeting()}${firstName ? `, ${firstName}` : ''} · ${todayLabel}`}>
-      <section className="pn-hero p-5 md:p-7 pn-in">
-        <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr] items-center">
-          <div className="min-w-0">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold rounded-full px-3 py-1 border border-[var(--portal-line-strong)] text-[var(--signal)] mb-3">
-              <Lock className="w-3.5 h-3.5" /> Propuesta privada
-            </span>
-            <h2 className="text-2xl md:text-3xl font-semibold tracking-tight">
-              {proposal?.hasPassword ? 'Lista para enviar' : 'Ponle una clave'}
-            </h2>
-            <p className="text-sm text-white/55 mt-1 max-w-md">
-              {proposal?.hasPassword
-                ? 'Comparte el enlace y la clave con el cliente. Si cambias la clave, se cierra la sesión a quien ya la tuviera.'
-                : 'La propuesta está cerrada hasta que le pongas una clave.'}
-            </p>
-            <div className="flex flex-wrap gap-2 mt-5">
-              <Link href="/portal/propuestas" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full portal-cta text-sm">
-                <KeyRound className="w-4 h-4" /> {proposal?.hasPassword ? 'Cambiar clave' : 'Poner clave'}
-              </Link>
-              <a href="/propuesta" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-white/15 text-sm hover:border-[var(--portal-line-strong)]">
-                <ExternalLink className="w-4 h-4" /> Abrir
-              </a>
-            </div>
-          </div>
-
-          <div className="min-w-0">
-            <div className="pn-title mb-3">Para hacer ahora</div>
-            {todos.length === 0 ? (
-              <div className="flex items-center gap-3 rounded-2xl border border-[var(--portal-line)] bg-white/[0.03] p-4 text-sm text-white/65">
-                <CheckCircle2 className="w-5 h-5 text-[var(--signal)] shrink-0" /> Todo al día. No hay nada pendiente.
-              </div>
-            ) : (
-              <ul className="space-y-2">
-                {todos.map((t) => (
-                  <li key={t.label}>
-                    <Link href={t.href} className="flex items-center gap-3 rounded-2xl border border-[var(--portal-line)] bg-white/[0.04] hover:border-[var(--portal-line-strong)] px-4 py-3 transition-colors group">
-                      <span className="w-8 h-8 rounded-xl bg-[var(--signal)]/12 text-[var(--signal)] flex items-center justify-center shrink-0">{t.icon}</span>
-                      <span className="flex-1 text-sm"><b className="tabular-nums text-base mr-1.5">{t.n}</b>{t.label}</span>
-                      <ArrowUpRight className="w-4 h-4 text-white/30 group-hover:text-[var(--signal)] transition-colors" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-      </section>
-
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-        {kpis.map((k, i) => (
-          <Link key={k.label} href={k.href} className="card-liquid card-liquid-interactive rounded-3xl p-4 md:p-5 pn-in" style={{ animationDelay: `${60 + i * 40}ms` }}>
-            <div className="pn-title flex items-center gap-1.5">{k.icon}{k.label}</div>
-            <div className="text-3xl font-semibold tracking-tight mt-3 tabular-nums"><CountUp value={k.value} /></div>
+    <Page title="Inicio" subtitle={subtitle}>
+      <div className="card-liquid grid grid-cols-2 lg:grid-cols-4 overflow-hidden">
+        {stages.map((s, i) => (
+          <Link key={s.label} href={s.href} className={cn('pn-row px-4 md:px-6 py-4 md:py-5 border-[var(--portal-line)]', i % 2 === 1 && 'border-l', i > 1 && 'border-t lg:border-t-0', i === 2 && 'lg:border-l')}>
+            <span className={cn('block text-3xl font-semibold tabular-nums tracking-tight', s.hot && 'text-[var(--signal)]')}>{s.value}</span>
+            <span className="block text-sm text-white/75 mt-1">{s.label}</span>
           </Link>
         ))}
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Panel title="Solicitudes por responder" action={{ label: 'Ver todas', href: '/portal/leads' }} delay={120}>
-          {stats.newList.length === 0 ? (
-            <EmptyState icon={<Inbox className="w-6 h-6" />} title="Nada nuevo" text="Las solicitudes del formulario de la web aparecen aquí." />
+      {pending.length > 0 && (
+        <Panel title="Pendiente">
+          <ul className="-mx-2">
+            {pending.map((p) => (
+              <li key={p.href}>
+                <Link href={p.href} className="pn-row flex items-center gap-3 rounded-xl px-2 min-h-12 text-[15px]">
+                  <p.icon className="w-[18px] h-[18px] text-[var(--signal)] shrink-0" aria-hidden="true" />
+                  <span className="flex-1 py-2">{p.text}</span>
+                  <ChevronRight className="w-4 h-4 text-white/60 shrink-0" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+
+      <div className="grid gap-5 xl:grid-cols-2 items-start">
+        <Panel title="Solicitudes por responder" action={{ label: 'Ver todas', href: '/portal/leads' }}>
+          {data.waiting.length === 0 ? (
+            <EmptyState icon={<Inbox className="w-6 h-6" />} title="Nada por responder" text="Lo que llegue desde el formulario de la web aparecerá aquí." />
           ) : (
-            <ul className="space-y-1.5">
-              {stats.newList.slice(0, 6).map((l) => {
+            <ul className="-mx-2">
+              {data.waiting.slice(0, 6).map((l) => {
                 const wa = whatsappUrl(l.phone);
-                const meta = statusMeta(l.status);
                 return (
-                  <li key={l.id} className="flex items-center gap-2">
-                    <Link href={`/portal/leads?open=${l.id}`} className="pn-row flex-1 min-w-0 flex items-center gap-3 rounded-2xl px-3 py-2.5">
-                      <span className={cn('w-2 h-2 rounded-full shrink-0', meta.dotColor)} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-medium truncate">{l.name}{l.company ? <span className="text-white/45 font-normal"> · {l.company}</span> : null}</span>
-                        <span className="block text-xs text-white/45 truncate">{l.message}</span>
+                  <li key={l.id} className="flex items-center gap-1">
+                    <Link href={`/portal/leads?open=${l.id}`} className="pn-row flex-1 min-w-0 rounded-xl px-2 py-2.5">
+                      <span className="flex items-baseline justify-between gap-3">
+                        <span className="text-[15px] font-medium truncate">{l.name}{l.company && <span className="text-white/70 font-normal"> · {l.company}</span>}</span>
+                        <span className="text-[13px] text-white/70 shrink-0">{timeAgo(l.created_at)}</span>
                       </span>
-                      <span className="text-[11px] text-white/40 shrink-0">{timeAgo(l.created_at)}</span>
+                      <span className="block text-sm text-white/70 truncate mt-0.5">{l.message}</span>
                     </Link>
-                    {wa && (
-                      <a href={wa} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp a ${l.name}`} className="w-9 h-9 rounded-xl border border-white/10 hover:border-[var(--portal-line-strong)] flex items-center justify-center shrink-0">
-                        <MessageCircle className="w-4 h-4 text-green-400" />
-                      </a>
-                    )}
+                    {wa && <a href={wa} target="_blank" rel="noopener noreferrer" aria-label={`Escribir a ${l.name} por WhatsApp`} title="WhatsApp" className="pn-icon-btn"><MessageCircle className="w-[18px] h-[18px]" /></a>}
                   </li>
                 );
               })}
@@ -168,24 +130,25 @@ export default function AdminDashboard() {
           )}
         </Panel>
 
-        <Panel title="Vídeos en curso" action={{ label: 'Ver todos', href: '/portal/videos' }} delay={160}>
+        <Panel title="Próximas entregas" action={{ label: 'Ver vídeos', href: '/portal/videos' }}>
           {videos === null ? (
             <Skeleton className="h-40" />
-          ) : stats.active.length === 0 ? (
-            <EmptyState icon={<Clapperboard className="w-6 h-6" />} title="Sin vídeos en curso" text="Crea uno desde Vídeos → Nuevo vídeo." />
+          ) : videosFailed ? (
+            <p role="alert" className="text-sm text-red-300">No se pudieron cargar los vídeos. Recarga la página.</p>
+          ) : data.active.length === 0 ? (
+            <EmptyState icon={<Clapperboard className="w-6 h-6" />} title="Sin vídeos en curso" text="Crea un encargo desde Vídeos y aparecerá aquí con su fecha." />
           ) : (
-            <ul className="space-y-1.5">
-              {stats.active.slice(0, 6).map((v) => {
-                const late = !!v.due_date && v.due_date < new Date().toISOString().slice(0, 10);
+            <ul className="-mx-2">
+              {data.active.slice(0, 6).map((v) => {
+                const late = !!v.due_date && v.due_date < today;
                 return (
                   <li key={v.id}>
-                    <Link href="/portal/videos" className="pn-row flex items-center gap-3 rounded-2xl px-3 py-2.5">
-                      <Clapperboard className="w-4 h-4 text-[var(--signal)] shrink-0" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-medium truncate">{v.customer_name || v.customer_email || 'Sin cliente'}</span>
-                        <span className="block text-xs text-white/45 truncate">{STATUS_LABEL[v.status]}{v.avatar_name ? ` · ${v.avatar_name}` : ''}</span>
+                    <Link href={`/portal/videos?open=${v.id}`} className="pn-row flex items-baseline justify-between gap-3 rounded-xl px-2 py-2.5">
+                      <span className="min-w-0">
+                        <span className="block text-[15px] font-medium truncate">{v.customer_name || v.customer_email || 'Sin cliente'}</span>
+                        <span className="block text-sm text-white/70 truncate mt-0.5">{STATUS_LABEL[v.status]}{v.avatar_name ? ` · ${v.avatar_name}` : ''}</span>
                       </span>
-                      {v.due_date && <span className={cn('text-[11px] shrink-0', late ? 'text-red-400 font-semibold' : 'text-white/45')}>{dueLabel(v.due_date)}</span>}
+                      <span className={cn('text-sm shrink-0', late ? 'text-red-300 font-medium' : 'text-white/70')}>{v.due_date ? (late ? `Tarde, era el ${dueLabel(v.due_date)}` : dueLabel(v.due_date)) : 'Sin fecha'}</span>
                     </Link>
                   </li>
                 );

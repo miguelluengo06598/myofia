@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { agencyUser } from '@/lib/routeAuth';
+import { audit } from '@/lib/audit';
 import { isValidUUID } from '@/lib/validation';
 import { forgetPasskeyCount, listPasskeys } from '@/lib/passkeys';
 import { PASSKEYS_REQUIRED } from '@/lib/passkeyConstants';
@@ -29,5 +30,6 @@ export async function DELETE(req: NextRequest) {
   const { error } = await supabaseAdmin.from('passkeys').delete().eq('id', id).eq('user_id', auth.userId);
   if (error) return NextResponse.json({ error: 'No se pudo quitar el dispositivo' }, { status: 500 });
   forgetPasskeyCount(auth.userId);
+  await audit(req, auth, 'passkey_removed');
   return NextResponse.json({ ok: true });
 }

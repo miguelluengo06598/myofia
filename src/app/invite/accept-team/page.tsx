@@ -13,6 +13,20 @@ interface InviteInfo {
   inviterName: string;
 }
 
+const ROLES: Record<string, string> = { admin: 'administrador', manager: 'gestor', member: 'solo lectura' };
+
+/** La API responde en inglés: se traduce lo que puede encontrarse quien recibe la invitación. */
+function inviteError(message?: string): string {
+  const m = (message || '').toLowerCase();
+  if (m.includes('already been used')) return 'Esta invitación ya se ha usado.';
+  if (m.includes('expired')) return 'Esta invitación ha caducado. Pide que te envíen otra.';
+  if (m.includes('not found') || m.includes('invalid token')) return 'No encontramos esta invitación. Revisa que el enlace esté completo.';
+  if (m.includes('your own team')) return 'No puedes unirte a tu propio equipo.';
+  if (m.includes('another team')) return 'Ya formas parte de otro equipo. Sal de él antes de aceptar.';
+  if (m.includes('session') || m.includes('unauthorized')) return 'Tu sesión ha caducado. Vuelve a entrar.';
+  return 'No hemos podido completar la invitación. Inténtalo de nuevo.';
+}
+
 function AcceptTeamInviteContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -28,16 +42,16 @@ function AcceptTeamInviteContent() {
   // Validate token on load
   useEffect(() => {
     if (!token) {
-      setFetchError('Invalid or missing invite link.');
+      setFetchError('El enlace de la invitación no es válido o está incompleto.');
       return;
     }
     fetch(`/api/team/accept?token=${encodeURIComponent(token)}`)
       .then(r => r.json())
       .then(data => {
-        if (data.error) setFetchError(data.error);
+        if (data.error) setFetchError(inviteError(data.error));
         else setInvite(data);
       })
-      .catch(() => setFetchError('Failed to load invitation.'));
+      .catch(() => setFetchError('No hemos podido cargar la invitación. Inténtalo de nuevo.'));
   }, [token]);
 
   const handleAccept = async () => {
@@ -65,13 +79,13 @@ function AcceptTeamInviteContent() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setAcceptError(data.error || 'Failed to accept invitation.');
+        setAcceptError(inviteError(data.error));
         return;
       }
       setDone(true);
       setTimeout(() => router.push(data.redirectTo || '/portal'), 1500);
     } catch {
-      setAcceptError('Something went wrong. Please try again.');
+      setAcceptError('Algo ha fallado. Inténtalo de nuevo.');
     } finally {
       setAccepting(false);
     }
@@ -79,7 +93,7 @@ function AcceptTeamInviteContent() {
 
   if (authLoading || (!invite && !fetchError)) {
     return (
-      <div className="home-root flex items-center justify-center min-h-screen">
+      <div className="home-root glass-site flex items-center justify-center min-h-screen">
         <Loader2 className="h-6 w-6 animate-spin text-[var(--signal)]" />
       </div>
     );
@@ -87,35 +101,36 @@ function AcceptTeamInviteContent() {
 
   if (fetchError) {
     return (
-      <AuthShell title="Esa invitación no *vale.*" kicker="/ Invitación">
-        <p role="alert" className="text-[#b42318] text-sm">{fetchError}</p>
+      <AuthShell>
+        <h1>Esta invitación no funciona</h1>
+        <p role="alert" className="mt-3 text-white/70">{fetchError}</p>
       </AuthShell>
     );
   }
 
   if (done) {
     return (
-      <AuthShell title="Ya eres *del equipo.*" kicker="/ Invitación">
-        <div className="text-center">
-          <p className="text-[var(--signal)] font-semibold">You've joined the team!</p>
-          <p className="text-white/50 text-sm mt-1">Redirecting to portal…</p>
+      <AuthShell>
+        <div role="status">
+          <h1>Ya eres del equipo</h1>
+          <p className="mt-3 text-white/70">Te llevamos al panel…</p>
         </div>
       </AuthShell>
     );
   }
 
   return (
-    <AuthShell title="Te han *invitado.*" kicker="/ Invitación de equipo">
+    <AuthShell>
       <div>
-        <h2 className="text-xl font-semibold text-white mb-2">Team invitation</h2>
+        <h1 className="mb-3">Te han invitado al equipo</h1>
         <p className="text-white/60 text-sm mb-6">
-          <span className="text-white font-medium">{invite?.inviterName}</span> has invited you to join their team as{' '}
-          <span className="text-white font-medium capitalize">{invite?.role}</span>.
+          <span className="text-white font-medium">{invite?.inviterName}</span> te invita a unirte a su equipo como{' '}
+          <span className="text-white font-medium capitalize">{ROLES[invite?.role ?? ''] ?? invite?.role}</span>.
         </p>
 
         {!session && (
           <p className="text-yellow-400 text-xs mb-4">
-            You&apos;ll be asked to sign in or create an account before accepting.
+            Antes de aceptar tendrás que entrar o crear tu cuenta.
           </p>
         )}
 
@@ -128,7 +143,7 @@ function AcceptTeamInviteContent() {
           disabled={accepting}
           className="btn-minimal-filled w-full py-3 rounded-lg font-semibold disabled:opacity-50 transition-colors flex items-center justify-center"
         >
-          {accepting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Accept invitation'}
+          {accepting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Aceptar invitación'}
         </button>
       </div>
     </AuthShell>
@@ -138,7 +153,7 @@ function AcceptTeamInviteContent() {
 export default function AcceptTeamInvitePage() {
   return (
     <Suspense fallback={
-      <div className="home-root flex items-center justify-center min-h-screen">
+      <div className="home-root glass-site flex items-center justify-center min-h-screen">
         <Loader2 className="h-6 w-6 animate-spin text-[var(--signal)]" />
       </div>
     }>

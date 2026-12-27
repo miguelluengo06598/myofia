@@ -5,8 +5,8 @@ import { PrivateProposal } from '@/components/settings/PrivateProposal';
 
 export default function PropuestasPage() {
   return (
-    <Page title="Propuestas" subtitle="Páginas privadas que solo abre quien tiene la clave" width="max-w-3xl">
-      <Panel title="Propuesta de Myofia · /propuesta">
+    <Page title="Propuesta" subtitle="Tu presentación comercial. Solo la abre quien tiene la clave." width="max-w-3xl">
+      <Panel>
         <PrivateProposal />
       </Panel>
     </Page>

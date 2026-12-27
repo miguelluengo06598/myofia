@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/components/AuthContext';
 import { supabase } from '@/lib/supabase';
-import { Building2, Upload, Trash2, RefreshCw } from 'lucide-react';
+import { Notice } from '@/components/portal/ui';
 import { updateCachedAgencyLogo } from '@/hooks/useAgencyLogo';
 
 export function AgencyBranding() {
@@ -165,121 +165,33 @@ export function AgencyBranding() {
   };
 
   return (
-    <div className="bg-gray-900/50 rounded-lg border border-gray-800 p-6">
-      <div className="flex items-center gap-2 mb-4">
-        <Building2 className="h-5 w-5 text-gray-400" />
-        <h3 className="text-lg font-medium text-white">Nombre y logo</h3>
-      </div>
-
-      <p className="text-white/60 text-sm mb-4">
-        Pon el nombre de tu negocio y tu logo. Se muestran a tus clientes en su panel y en la pantalla de acceso.
-      </p>
-
-      {message && (
-        <div className={`mb-4 p-3 rounded-lg ${
-          message.type === 'success'
-            ? 'bg-olive-900/20 border border-olive-800 text-olive-400'
-            : 'bg-red-900/20 border border-red-800 text-red-400'
-        }`}>
-          {message.text}
+    <div className="space-y-6">
+      <form onSubmit={(e) => { e.preventDefault(); handleSaveName(); }}>
+        <label htmlFor="business-name" className="pn-label">Nombre de la empresa</label>
+        <div className="flex gap-2">
+          <input id="business-name" value={businessName} onChange={(e) => setBusinessName(e.target.value)} maxLength={80} placeholder="myofia" className="pn-field" />
+          <button type="submit" disabled={savingName || businessName.trim() === serverBusinessName} className="pn-btn portal-cta">{savingName ? 'Guardando…' : 'Guardar'}</button>
         </div>
-      )}
+      </form>
 
-      <div className="space-y-4">
-        {/* Business Name */}
-        <div className="bg-gray-800/30 border border-gray-700 rounded-lg p-4">
-          <label className="block text-sm text-white/60 mb-2">Nombre del negocio</label>
-          <div className="flex gap-3">
-            <input
-              type="text"
-              value={businessName}
-              onChange={e => setBusinessName(e.target.value)}
-              placeholder="myofia"
-              className="flex-1 px-4 py-3 card-liquid rounded-lg text-white placeholder:text-gray-500 focus:ring-2 focus:ring-olive-500 focus:border-olive-500"
-            />
-            <button
-              onClick={handleSaveName}
-              disabled={savingName || businessName.trim() === serverBusinessName}
-              className="px-4 py-3 bg-olive-500 text-black hover:bg-olive-400 disabled:bg-gray-400 disabled:text-gray-600 rounded-full text-sm font-medium transition-colors"
-            >
-              {savingName ? 'Guardando…' : 'Guardar'}
-            </button>
+      <div>
+        <span className="pn-label">Logo</span>
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="w-24 h-24 rounded-xl border border-[var(--portal-line)] bg-[#0a0f06] flex items-center justify-center overflow-hidden shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {logoUrl ? <img src={logoUrl} alt="Logo actual" className="max-w-full max-h-full object-contain" /> : <span className="text-sm text-white/70">Sin logo</span>}
           </div>
-          <p className="mt-2 text-xs text-white/40">
-            Es el nombre que ven tus clientes.
-          </p>
-        </div>
-
-        {/* Current Logo Preview */}
-        {logoUrl && (
-          <div className="bg-gray-800/30 border border-gray-700 rounded-lg p-4">
-            <p className="text-white/60 text-sm mb-3">Logo actual</p>
-            <div className="flex items-center gap-4">
-              <div className="w-24 h-24 bg-gray-900 rounded-lg flex items-center justify-center overflow-hidden border border-gray-700">
-                <img
-                  src={logoUrl}
-                  alt="Logo"
-                  className="max-w-full max-h-full object-contain"
-                />
-              </div>
-              <button
-                onClick={handleRemoveLogo}
-                disabled={loading}
-                className="flex items-center gap-2 px-4 py-2 text-sm text-red-400 hover:text-red-300 hover:bg-red-900/20 rounded-lg transition-colors disabled:opacity-50"
-              >
-                {loading ? (
-                  <RefreshCw className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Trash2 className="h-4 w-4" />
-                )}
-                Remove Logo
-              </button>
+          <div className="space-y-2">
+            <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileSelect} className="hidden" aria-label="Archivo del logo" />
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => fileInputRef.current?.click()} disabled={uploading} className="pn-btn">{uploading ? 'Subiendo…' : logoUrl ? 'Cambiar logo' : 'Subir logo'}</button>
+              {logoUrl && <button type="button" onClick={handleRemoveLogo} disabled={loading} className="pn-btn pn-btn-danger">Quitar</button>}
             </div>
+            <p className="text-sm text-white/70">PNG, JPG o SVG de menos de 2 MB.</p>
           </div>
-        )}
-
-        {/* Upload Section */}
-        <div className="bg-gray-800/30 border border-gray-700 rounded-lg p-4">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleFileSelect}
-            className="hidden"
-            id="logo-upload"
-          />
-          <label
-            htmlFor="logo-upload"
-            className={`flex flex-col items-center justify-center p-6 border-2 border-dashed border-gray-600 rounded-lg cursor-pointer hover:border-gray-500 transition-colors ${
-              uploading ? 'opacity-50 cursor-not-allowed' : ''
-            }`}
-          >
-            {uploading ? (
-              <>
-                <RefreshCw className="h-8 w-8 text-white/40 animate-spin mb-2" />
-                <span className="text-white/60 text-sm">Subiendo…</span>
-              </>
-            ) : (
-              <>
-                <Upload className="h-8 w-8 text-white/40 mb-2" />
-                <span className="text-white font-medium mb-1">
-                  {logoUrl ? 'Cambiar logo' : 'Subir logo'}
-                </span>
-                <span className="text-white/40 text-sm">
-                  PNG, JPG, or SVG (max 2MB)
-                </span>
-              </>
-            )}
-          </label>
-        </div>
-
-        {/* Preview Info */}
-        <div className="bg-gray-800/30 border border-gray-700 rounded-lg p-4">
-          <p className="text-white/60 text-sm">
-Cómo funciona: tu logo aparece en la cabecera del panel de tus clientes y en la pantalla de carga.
-          </p>
         </div>
       </div>
+      <Notice msg={message && { ok: message.type === 'success', text: message.text }} />
     </div>
   );
 }

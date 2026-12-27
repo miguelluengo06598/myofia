@@ -41,13 +41,13 @@ export default function SetPasswordPage() {
     router.replace('/portal');
   };
 
-  if (loading || !user) return <div className="home-root min-h-screen" />;
+  if (loading || !user) return <div className="home-root glass-site min-h-screen" />;
 
   return (
-    <AuthShell businessName={brand} title="Casi *dentro.*" kicker="/ Primera vez">
+    <AuthShell businessName={brand}>
       <div>
-        <h2 className="text-2xl font-bold text-white">Crea tu contraseña</h2>
-        <p className="text-sm text-white/60 mt-2">Con ella entrarás a tu panel, donde están tus vídeos disponibles.</p>
+        <h1>Crea tu contraseña</h1>
+        <p className="text-sm text-white/60 mt-2">Con ella entrarás a tu panel.</p>
         <form onSubmit={submit} className="mt-8 space-y-4">
           <div>
             <label htmlFor="pw" className="block text-sm font-medium text-white/80 mb-1">Contraseña</label>

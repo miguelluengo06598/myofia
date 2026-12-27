@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import SiteFooter from '@/components/home/SiteFooter';
 import type { Metadata } from 'next';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
@@ -8,10 +7,13 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 export const dynamic = 'force-dynamic';
 import SiteNav from '@/components/home/SiteNav';
 import Hero from '@/components/home/Hero';
+import Problems from '@/components/home/Problems';
+import SystemFlow from '@/components/home/SystemFlow';
 import Services from '@/components/home/Services';
 import VideoExamples from '@/components/home/VideoExamples';
 import FreeTrial from '@/components/home/FreeTrial';
 import Process from '@/components/home/Process';
+import Faq from '@/components/home/Faq';
 import ContactForm from '@/components/home/ContactForm';
 
 async function getBranding() {
@@ -29,8 +31,8 @@ async function getBranding() {
 
 export async function generateMetadata(): Promise<Metadata> {
   const { businessName } = await getBranding();
-  const title = `${businessName} — Vídeos, influencers y anuncios con IA`;
-  const description = `${businessName} crea vídeos, influencers y anuncios con IA para negocios y ecommerce: guiones que tú apruebas, listos para TikTok, Reels y tus campañas.`;
+  const title = `${businessName} — Campañas, CRM a medida y bots de WhatsApp`;
+  const description = `${businessName} monta tu sistema de captación: campañas en Meta y TikTok con sus anuncios, un CRM a tu gusto y bots de WhatsApp con plantillas que apruebas tú.`;
   return {
     title,
     description,
@@ -43,30 +45,28 @@ export default async function HomePage() {
   const { businessName } = await getBranding();
 
   return (
-    <div className="home-root min-h-screen relative">
-
+    <div className="home-root glass-site min-h-screen relative">
+      <div className="scene-light" aria-hidden="true" />
       <SiteNav businessName={businessName} />
 
       <main id="contenido" className="relative z-[2]">
         <Hero businessName={businessName} />
-        <FreeTrial />
-        <VideoExamples />
+        <Problems />
+        <SystemFlow />
         <Services />
         <Process />
+        <VideoExamples />
+        <FreeTrial />
+        <Faq />
 
         {/* Contact */}
-        <section id="contacto" className="px-5 md:px-10 py-24 md:py-36">
-          <div className="max-w-[1320px] mx-auto grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-12 lg:gap-20">
-            <div className="lg:sticky lg:top-28 self-start">
-              <span className="kicker">/ 04 · Última escena</span>
-              <h2 className="display-md mt-5 mb-6">
-                Hablemos de <em>tu vídeo</em>
-              </h2>
-              <p className="text-white/60 max-w-md leading-relaxed">
-                Cuéntanos qué necesitas y te respondemos por email en menos de 24 h laborables.
-              </p>
-            </div>
-            <div className="home-slab min-w-0 p-5 sm:p-6 md:p-10">
+        <section id="contacto" className="g-section">
+          <div className="g-wrap">
+            <div className="glass p-6 sm:p-9 lg:p-11 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-8 lg:gap-14">
+              <div>
+                <h2 className="g-title">Hablemos de tu empresa</h2>
+                <p className="g-soft mt-4 max-w-md">Cuéntanos qué necesitas y te respondemos por email en menos de 24 h laborables.</p>
+              </div>
               <ContactForm />
             </div>
           </div>

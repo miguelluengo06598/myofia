@@ -4,10 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import {
   ArrowRight,
-  BellRing,
   Building2,
   Check,
-  CircleSlash,
   Download,
   Inbox,
   KanbanSquare,
@@ -16,10 +14,9 @@ import {
   MessageCircle,
   Phone,
   Search,
-  Trophy,
-  UserCheck,
 } from 'lucide-react';
 import { useAuth } from '@/components/AuthContext';
+import { usePortalRoleContext } from '@/app/portal/context';
 import { useLeadsContext } from './context';
 import type { Lead } from './context';
 import { cn } from '@/lib/utils';
@@ -49,11 +46,14 @@ export default function LeadsPage() {
   const { leads, loading, refetch } = useLeadsContext();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [status, setStatus] = useState<StatusFilter>('all');
+  const [status, setStatus] = useState<StatusFilter>(() => STATUS_FILTERS.find((f) => f.value === searchParams?.get('estado'))?.value ?? 'all');
   const [mode, setMode] = useState<'list' | 'board'>('list');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const { teamRole } = usePortalRoleContext();
+  const canEdit = teamRole !== 'member';
 
   // La vista (lista o tablero) se recuerda en este navegador
   useEffect(() => {
@@ -80,13 +80,17 @@ export default function LeadsPage() {
   const move = async (lead: Lead, next: Lead['status']) => {
     if (!session?.access_token) return;
     setBusyId(lead.id);
+    setError(null);
     try {
-      await fetch(`/api/leads/${lead.id}`, {
+      const res = await fetch(`/api/leads/${lead.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
         body: JSON.stringify({ status: next }),
       });
-      await refetch();
+      if (!res.ok) setError('No se pudo cambiar el estado. Inténtalo de nuevo.');
+      else await refetch();
+    } catch {
+      setError('Sin conexión. Inténtalo de nuevo.');
     } finally {
       setBusyId(null);
     }
@@ -114,13 +118,13 @@ export default function LeadsPage() {
 
   const actions = (
     <>
-      <div className="hidden sm:flex rounded-full border border-white/12 p-0.5 bg-white/[0.03]" role="group" aria-label="Vista">
+      <div className="hidden sm:flex gap-1" role="group" aria-label="Vista">
         {([['list', List, 'Lista'], ['board', KanbanSquare, 'Tablero']] as const).map(([m, Icon, label]) => (
           <button
             key={m}
             onClick={() => changeMode(m)}
             aria-pressed={mode === m}
-            className={cn('flex items-center gap-1.5 px-3 h-8 rounded-full text-xs font-medium cursor-pointer transition-colors', mode === m ? 'bg-[var(--signal)] text-black font-semibold' : 'text-white/55 hover:text-white')}
+            className="pn-chip"
           >
             <Icon className="w-3.5 h-3.5" /> {label}
           </button>
@@ -129,11 +133,11 @@ export default function LeadsPage() {
       {leads.length > 0 && (
         <button
           onClick={() => exportLeadsCsv(leads)}
-          className="flex items-center gap-1.5 px-3 h-9 border border-white/15 hover:border-[var(--portal-line-strong)] text-white/70 hover:text-white rounded-full text-xs font-medium transition-colors cursor-pointer"
+          className="pn-btn"
           aria-label="Exportar CSV"
         >
           <Download className="w-4 h-4" />
-          <span className="hidden md:inline">Exportar CSV</span>
+          <span className="hidden md:inline">Exportar</span>
         </button>
       )}
     </>
@@ -166,56 +170,56 @@ export default function LeadsPage() {
     const wa = whatsappUrl(lead.phone);
     const step = BOARD.find((b) => b.status === lead.status);
     return (
-      <div className={cn('card-liquid rounded-3xl overflow-hidden', compact && 'rounded-2xl')}>
-        <div className="flex items-stretch">
+      <div className={cn('card-liquid rounded-2xl overflow-hidden', compact && 'rounded-2xl')}>
+        <div className="flex flex-col sm:flex-row sm:items-center">
           <button onClick={() => setSelectedId(lead.id)} className="flex-1 min-w-0 text-left px-4 py-3.5 hover:bg-white/[0.03] transition-colors cursor-pointer">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-semibold truncate">{lead.name}</span>
+                  <span className="text-[15px] font-semibold truncate">{lead.name}</span>
                   {!compact && (
-                    <span className={cn('px-2 py-0.5 text-[11px] rounded-full inline-flex items-center gap-1.5 shrink-0', meta.badgeClass)}>
+                    <span className={cn('pn-tag shrink-0', meta.badgeClass)}>
                       <span className={cn('w-1.5 h-1.5 rounded-full', meta.dotColor)} />
                       {meta.label}
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-x-3 gap-y-0.5 text-xs text-white/50 mt-1 flex-wrap">
+                <div className="flex items-center gap-x-3 gap-y-0.5 text-sm text-white/70 mt-1 flex-wrap">
                   {lead.phone && <span className="flex items-center gap-1"><Phone className="w-3 h-3 shrink-0" />{lead.phone}</span>}
                   {!compact && lead.email && <span className="flex items-center gap-1 truncate max-w-[220px]"><Mail className="w-3 h-3 shrink-0" />{lead.email}</span>}
                   {!compact && lead.company && <span className="flex items-center gap-1 truncate"><Building2 className="w-3 h-3 shrink-0" />{lead.company}</span>}
                 </div>
               </div>
-              <span className="text-[11px] text-white/40 shrink-0 pt-0.5">{timeAgo(lead.created_at)}</span>
+              <span className="text-[13px] text-white/70 shrink-0 pt-0.5">{timeAgo(lead.created_at)}</span>
             </div>
 
-            {!compact && lead.message && <p className="text-sm text-white/50 line-clamp-1 mt-2">{lead.message}</p>}
+            {!compact && lead.message && <p className="text-sm text-white/70 line-clamp-1 mt-2">{lead.message}</p>}
           </button>
 
           {!compact && (lead.phone || lead.email || (step?.next)) && (
-            <div className="flex flex-col border-l border-white/10 divide-y divide-white/10 shrink-0 w-12">
+            <div className="flex items-center gap-0.5 px-2 pb-2 sm:py-2 sm:pl-0 shrink-0">
               {lead.phone && (
-                <a href={`tel:${lead.phone}`} aria-label={`Llamar a ${lead.name}`} className="flex-1 min-h-10 flex items-center justify-center hover:bg-white/[0.06] text-white/70">
+                <a href={`tel:${lead.phone}`} aria-label={`Llamar a ${lead.name}`} className="pn-icon-btn">
                   <Phone className="w-4 h-4" />
                 </a>
               )}
               {wa && (
-                <a href={wa} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp a ${lead.name}`} className="flex-1 min-h-10 flex items-center justify-center hover:bg-white/[0.06] text-green-400">
+                <a href={wa} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp a ${lead.name}`} className="pn-icon-btn">
                   <MessageCircle className="w-4 h-4" />
                 </a>
               )}
               {lead.email && (
-                <a href={`mailto:${lead.email}`} aria-label={`Email a ${lead.name}`} className="flex-1 min-h-10 flex items-center justify-center hover:bg-white/[0.06] text-white/70">
+                <a href={`mailto:${lead.email}`} aria-label={`Email a ${lead.name}`} className="pn-icon-btn">
                   <Mail className="w-4 h-4" />
                 </a>
               )}
-              {lead.status === 'new' && (
+              {canEdit && lead.status === 'new' && (
                 <button
                   onClick={() => move(lead, 'contacted')}
                   disabled={busyId === lead.id}
                   aria-label="Marcar como contactada"
                   title="Marcar como contactada"
-                  className="flex-1 min-h-10 flex items-center justify-center hover:bg-[var(--signal)]/15 text-[var(--signal)] disabled:opacity-40 cursor-pointer"
+                  className="pn-icon-btn"
                 >
                   <Check className="w-4 h-4" />
                 </button>
@@ -223,7 +227,7 @@ export default function LeadsPage() {
             </div>
           )}
         </div>
-        {compact && step?.next && (
+        {canEdit && compact && step?.next && (
           <button
             onClick={() => move(lead, step.next!)}
             disabled={busyId === lead.id}
@@ -237,27 +241,8 @@ export default function LeadsPage() {
   };
 
   return (
-    <Page title="Solicitudes" subtitle={`${leads.length} en total`} actions={actions}>
-      {/* Resumen: cada tarjeta filtra la lista */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {([
-          { v: 'new', label: 'Por contactar', icon: BellRing, tone: 'text-yellow-400' },
-          { v: 'contacted', label: 'Contactadas', icon: UserCheck, tone: 'text-blue-400' },
-          { v: 'won', label: 'Ganadas', icon: Trophy, tone: 'text-green-400' },
-          { v: 'lost', label: 'Descartadas', icon: CircleSlash, tone: 'text-white/40' },
-        ] as const).map((k, i) => (
-          <button
-            key={k.v}
-            onClick={() => { setStatus(status === k.v ? 'all' : k.v); changeMode('list'); }}
-            aria-pressed={status === k.v}
-            className={cn('card-liquid rounded-3xl p-4 text-left cursor-pointer pn-in', status === k.v && 'shadow-[0_0_0_2px_var(--signal),0_0_30px_-8px_var(--signal)]')}
-            style={{ animationDelay: `${i * 50}ms` }}
-          >
-            <div className="pn-title mb-1.5 flex items-center gap-1.5"><k.icon className={cn('w-3.5 h-3.5', k.tone)} /> {k.label}</div>
-            <div className="text-2xl md:text-3xl font-semibold tabular-nums">{leads.filter((l) => l.status === k.v).length}</div>
-          </button>
-        ))}
-      </div>
+    <Page title="Solicitudes" subtitle="Lo que llega desde el formulario de la web" actions={actions}>
+      {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
 
       {/* Barra de filtros */}
       <div className="flex flex-col lg:flex-row lg:items-center gap-3 justify-between">
@@ -266,30 +251,30 @@ export default function LeadsPage() {
             STATUS_FILTERS.map((f) => (
               <button key={f.value} onClick={() => setStatus(f.value)} aria-pressed={status === f.value} className="pn-chip">
                 {f.label}
-                <span className={cn('tabular-nums', status === f.value ? 'text-black/60' : 'text-white/35')}>{counts[f.value] ?? 0}</span>
+                <span className={'tabular-nums opacity-75'}>{counts[f.value] ?? 0}</span>
               </button>
             ))
           ) : (
-            <span className="text-xs text-white/45">Mueve cada solicitud con «Pasar a…».</span>
+            <span className="text-xs text-white/70">Pasa cada solicitud de columna con su botón.</span>
           )}
         </div>
         <div className="flex items-center gap-2">
-          <div className="sm:hidden flex rounded-full border border-white/12 p-0.5 bg-white/[0.03]" role="group" aria-label="Vista">
+          <div className="sm:hidden flex gap-1" role="group" aria-label="Vista">
             {([['list', List], ['board', KanbanSquare]] as const).map(([m, Icon]) => (
-              <button key={m} onClick={() => changeMode(m)} aria-pressed={mode === m} aria-label={m === 'list' ? 'Lista' : 'Tablero'} className={cn('w-9 h-8 flex items-center justify-center rounded-full cursor-pointer', mode === m ? 'bg-[var(--signal)] text-black' : 'text-white/55')}>
+              <button key={m} onClick={() => changeMode(m)} aria-pressed={mode === m} aria-label={m === 'list' ? 'Lista' : 'Tablero'} className="pn-chip">
                 <Icon className="w-4 h-4" />
               </button>
             ))}
           </div>
           <div className="relative flex-1 lg:flex-none">
-            <Search className="w-4 h-4 text-white/35 absolute left-3.5 top-1/2 -translate-y-1/2 z-10 pointer-events-none" />
+            <Search className="w-4 h-4 text-white/70 absolute left-3.5 top-1/2 -translate-y-1/2 z-10 pointer-events-none" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Buscar nombre, email, teléfono…"
               aria-label="Buscar solicitudes"
-              className="w-full lg:w-72 pl-10 pr-3 py-2.5 border border-[var(--portal-line-strong)] rounded-full text-sm outline-none placeholder:text-white/30"
+              className="pn-field lg:w-72! pl-10!"
             />
           </div>
         </div>
@@ -315,10 +300,10 @@ export default function LeadsPage() {
               <section key={col.status} className="snap-start shrink-0 w-[82%] sm:w-[48%] md:w-auto min-w-0 flex flex-col gap-2.5">
                 <h2 className="pn-title flex items-center justify-between px-1">
                   <span className="flex items-center gap-2"><span className={cn('w-1.5 h-1.5 rounded-full', statusMeta(col.status).dotColor)} />{col.title}</span>
-                  <span className="tabular-nums text-white/60">{rows.length}</span>
+                  <span className="tabular-nums text-white/70">{rows.length}</span>
                 </h2>
                 {rows.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-white/12 py-8 text-center text-xs text-white/35">Vacío</div>
+                  <div className="rounded-2xl border border-dashed border-white/12 py-8 text-center text-xs text-white/70">Vacío</div>
                 ) : (
                   rows.map((lead) => <Card key={lead.id} lead={lead} compact />)
                 )}
@@ -328,7 +313,7 @@ export default function LeadsPage() {
         </div>
       )}
 
-      <LeadDetailModal lead={selected} onClose={closeModal} accessToken={session?.access_token} onChange={refetch} />
+      <LeadDetailModal lead={selected} onClose={closeModal} accessToken={session?.access_token} onChange={refetch} canEdit={canEdit} />
     </Page>
   );
 }

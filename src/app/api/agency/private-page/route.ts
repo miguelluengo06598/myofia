@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { agencyUser } from '@/lib/routeAuth';
+import { audit } from '@/lib/audit';
 import { checkRateLimit } from '@/lib/validation';
 import { PASSWORD_MAX, PASSWORD_MIN, PRIVATE_PAGES, getPageHash, setPagePassword, type PrivateSlug } from '@/lib/privatePages';
 
@@ -41,5 +42,6 @@ export async function POST(req: NextRequest) {
       { status: result.setup ? 409 : 500 },
     );
   }
+  await audit(req, auth, 'proposal_password');
   return NextResponse.json({ ok: true });
 }

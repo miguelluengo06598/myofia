@@ -27,7 +27,7 @@ export default function PrivacidadPage() {
         <tbody>
           <tr>
             <td>Atender las solicitudes que nos envías desde el formulario</td>
-            <td>Nombre, email, teléfono, empresa y mensaje</td>
+            <td>Nombre, email, teléfono, empresa, sector, web o redes, objetivo, inversión en anuncios, cómo gestionas tus contactos y mensaje</td>
             <td>Medidas precontractuales a petición tuya (art. 6.1.b RGPD)</td>
           </tr>
           <tr>
@@ -36,8 +36,8 @@ export default function PrivacidadPage() {
             <td>Ejecución del contrato (art. 6.1.b) y obligaciones legales fiscales y contables (art. 6.1.c)</td>
           </tr>
           <tr>
-            <td>Crear y mantener tu cuenta de cliente y atenderte por soporte</td>
-            <td>Email, nombre, historial de compras, mensajes que nos envías</td>
+            <td>Prestarte el servicio contratado y atenderte por soporte</td>
+            <td>Nombre, email, mensajes que nos envías y datos de tus cuentas publicitarias a las que nos des acceso</td>
             <td>Ejecución del contrato (art. 6.1.b) e interés legítimo en atender tus consultas (art. 6.1.f)</td>
           </tr>
           <tr>
@@ -54,7 +54,7 @@ export default function PrivacidadPage() {
       </table>
       <p>
         No tomamos decisiones automatizadas con efectos jurídicos sobre ti. Los datos que nos facilitas deben ser veraces; si no los aportas, es
-        posible que no podamos atender tu solicitud o completar la compra.
+        posible que no podamos atender tu solicitud o prestarte el servicio.
       </p>
 
       <H2>3. Destinatarios y encargados del tratamiento</H2>
@@ -76,9 +76,9 @@ export default function PrivacidadPage() {
 
       <H2>5. Plazo de conservación</H2>
       <ul>
-        <li>Solicitudes y reservas sin compra: hasta 24 meses desde el último contacto, salvo que pidas antes su supresión.</li>
-        <li>Datos de compras y facturas: el tiempo que exija la normativa mercantil y tributaria (generalmente entre 4 y 6 años).</li>
-        <li>Cuenta de cliente: mientras esté activa, y después, bloqueados durante los plazos de prescripción de posibles responsabilidades.</li>
+        <li>Solicitudes que no acaban en contratación: hasta 24 meses desde el último contacto, salvo que pidas antes su supresión.</li>
+        <li>Datos de contratación y facturas: el tiempo que exija la normativa mercantil y tributaria (generalmente entre 4 y 6 años).</li>
+        <li>Datos del servicio: mientras lo tengas contratado, y después, bloqueados durante los plazos de prescripción de posibles responsabilidades.</li>
         <li>Consentimiento de cookies: 6 meses.</li>
       </ul>
 
@@ -96,7 +96,7 @@ export default function PrivacidadPage() {
       <H2>7. Seguridad</H2>
       <p>
         Aplicamos medidas técnicas y organizativas adecuadas: conexiones cifradas (HTTPS), control de accesos, cifrado de credenciales sensibles y
-        copias de seguridad. Los datos de tu tarjeta nunca pasan por nuestros servidores.
+        copias de seguridad.
       </p>
 
       <H2>8. Menores</H2>

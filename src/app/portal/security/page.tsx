@@ -1,283 +1,206 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Ban, Check, Copy, Laptop, Loader2, ShieldAlert, ShieldCheck, Trash2, Unlock } from 'lucide-react';
+import { Check, Copy, Loader2, ShieldCheck, Trash2 } from 'lucide-react';
 import { useAuth } from '@/components/AuthContext';
-import { EmptyState, Page, Panel, Skeleton } from '@/components/portal/ui';
+import { EmptyState, Page, Panel, Skeleton, Tabs } from '@/components/portal/ui';
 import { timeAgo } from '@/components/portal/leadMeta';
+import { PasskeysSettings } from '@/components/settings/PasskeysSettings';
+import { ChangePassword } from '@/components/settings/ChangePassword';
+import { IDLE_HOURS } from '@/hooks/useIdleSignOut';
+import { AUDIT_LABEL, type AuditAction } from '@/lib/auditLabels';
+import { ROLE_LABEL } from '@/lib/roles';
 import { KIND_LABEL, SECURITY_SETUP_SQL, type SecurityKind } from '@/lib/security';
-import { cn } from '@/lib/utils';
 
 interface Blocked { ip: string; reason: string; blocked_at: string; expires_at: string | null; manual: boolean }
 interface Trusted { ip: string; label: string; added_at: string; last_seen: string; auto: boolean }
-interface EventRow { id: string; ip: string; kind: SecurityKind; path: string | null; user_agent: string | null; detail: string | null; created_at: string }
+interface EventRow { id: string; ip: string; kind: SecurityKind; path: string | null; created_at: string }
+interface Activity { id: string; who: string; action: AuditAction; target: string | null; ip: string | null; created_at: string }
+interface Data { myIp: string; blocked: Blocked[]; events: EventRow[]; trusted: Trusted[]; activity: Activity[]; canManage: boolean }
 
-const until = (b: Blocked) =>
-  !b.expires_at ? 'Para siempre' : `hasta el ${new Date(b.expires_at).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
+type Tab = 'acceso' | 'actividad' | 'ips';
+
+const when = (d: string) => new Date(d).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const until = (b: Blocked) => (b.expires_at ? `hasta el ${when(b.expires_at)}` : 'para siempre');
+const detail = (a: Activity) => (a.action === 'team_role' || a.action === 'team_invited' ? ROLE_LABEL[a.target as keyof typeof ROLE_LABEL] : a.target) || '';
+const row = 'flex flex-wrap items-center gap-x-3 gap-y-2 py-3';
 
 export default function SecurityPage() {
   const { session } = useAuth();
   const token = session?.access_token;
-  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState<Tab>('acceso');
+  const [data, setData] = useState<Data | null>(null);
   const [setup, setSetup] = useState(false);
-  const [myIp, setMyIp] = useState('');
-  const [blocked, setBlocked] = useState<Blocked[]>([]);
-  const [events, setEvents] = useState<EventRow[]>([]);
-  const [trusted, setTrusted] = useState<Trusted[]>([]);
-  const [trustLabel, setTrustLabel] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [newIp, setNewIp] = useState('');
   const [days, setDays] = useState('30');
+  const [trustLabel, setTrustLabel] = useState('');
   const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
     if (!token) return;
-    setLoading(true);
     try {
       const res = await fetch('/api/security', { headers: { Authorization: `Bearer ${token}` } });
-      const data = await res.json();
-      setMyIp(data.myIp || '');
-      if (data.setup) setSetup(true);
-      else if (!res.ok) setError(data.error || 'No se pudo cargar');
-      else {
-        setSetup(false);
-        setBlocked(data.blocked || []);
-        setEvents(data.events || []);
-        setTrusted(data.trusted || []);
-        setError(null);
-      }
+      const d = await res.json();
+      if (d.setup) return setSetup(true);
+      if (!res.ok) throw new Error(d.error);
+      setSetup(false);
+      setData(d);
+      setError(null);
     } catch {
-      setError('No se pudo cargar');
-    } finally {
-      setLoading(false);
+      setError('No se pudo cargar la actividad ni los bloqueos.');
     }
   }, [token]);
-
   useEffect(() => { load(); }, [load]);
 
-  const call = async (method: 'POST' | 'DELETE', ip: string, d?: number | null) => {
-    if (!token) return;
-    setBusy(ip);
+  const send = async (key: string, method: 'POST' | 'DELETE', query: string, body?: unknown) => {
+    setBusy(key);
     setError(null);
     try {
-      const res = await fetch(method === 'DELETE' ? `/api/security?ip=${encodeURIComponent(ip)}` : '/api/security', {
-        method,
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: method === 'POST' ? JSON.stringify({ ip, days: d ?? undefined }) : undefined,
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) setError(data.error || 'No se pudo completar la acción');
-      else {
-        if (method === 'POST') setNewIp('');
-        await load();
-      }
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const trust = async (ip?: string) => {
-    if (!token) return;
-    setBusy('trust');
-    setError(null);
-    try {
-      const res = await fetch('/api/security', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ trust: true, ip, label: trustLabel.trim() || undefined }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) setError(data.error || 'No se pudo registrar la IP');
-      else {
-        setTrustLabel('');
-        await load();
-      }
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const untrust = async (ip: string) => {
-    if (!token) return;
-    setBusy(ip);
-    try {
-      await fetch(`/api/security?ip=${encodeURIComponent(ip)}&trusted=1`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetch(`/api/security${query}`, { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) { setError(d.error || 'No se pudo completar la acción'); return false; }
       await load();
+      return true;
+    } catch {
+      setError('Sin conexión. Inténtalo de nuevo.');
+      return false;
     } finally {
       setBusy(null);
     }
   };
+  const block = (ip: string, d: number | null) => send(ip, 'POST', '', { ip, days: d ?? undefined });
 
-  const stats = useMemo(() => {
-    const day = Date.now() - 24 * 3600_000;
-    const recent = events.filter((e) => new Date(e.created_at).getTime() >= day);
-    return {
-      blocked: blocked.length,
-      last24: recent.length,
-      logins: recent.filter((e) => e.kind === 'login_failed').length,
-      attacks: recent.filter((e) => e.kind === 'attack_path' || e.kind === 'attack_payload' || e.kind === 'forbidden').length,
-    };
-  }, [events, blocked]);
-
-  // Eventos agrupados por IP: cuántos, de qué tipos y cuándo fue el último
-  const byIp = useMemo(() => {
-    const map = new Map<string, { ip: string; n: number; kinds: Set<SecurityKind>; last: string; paths: Set<string> }>();
-    for (const e of events) {
-      const g = map.get(e.ip) || { ip: e.ip, n: 0, kinds: new Set<SecurityKind>(), last: e.created_at, paths: new Set<string>() };
+  // Intentos agrupados por IP, sin las ya bloqueadas
+  const suspicious = useMemo(() => {
+    const blocked = new Set(data?.blocked.map((b) => b.ip));
+    const map = new Map<string, { ip: string; n: number; kinds: Set<SecurityKind>; last: string }>();
+    for (const e of data?.events || []) {
+      if (blocked.has(e.ip)) continue;
+      const g = map.get(e.ip) || { ip: e.ip, n: 0, kinds: new Set<SecurityKind>(), last: e.created_at };
       g.n += 1;
       g.kinds.add(e.kind);
-      if (e.path) g.paths.add(e.path);
       if (e.created_at > g.last) g.last = e.created_at;
       map.set(e.ip, g);
     }
-    const blockedSet = new Set(blocked.map((b) => b.ip));
-    return [...map.values()].filter((g) => !blockedSet.has(g.ip)).sort((a, b) => b.last.localeCompare(a.last)).slice(0, 15);
-  }, [events, blocked]);
+    return [...map.values()].sort((a, b) => b.last.localeCompare(a.last)).slice(0, 15);
+  }, [data]);
 
-  if (loading) {
-    return (
-      <Page title="Seguridad" width="max-w-5xl">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24" />)}</div>
-        <Skeleton className="h-56" />
-      </Page>
-    );
-  }
-
-  if (setup) {
-    return (
-      <Page title="Seguridad" subtitle="Registro de intentos raros y bloqueo de IPs" width="max-w-3xl">
-        <Panel title="Un último paso: crear las tablas de seguridad">
-          <p className="text-sm text-white/65 mb-4">
-            Copia este código, pégalo en <b>Supabase → SQL Editor → Run</b> y vuelve aquí. Además de crear el registro y la lista de bloqueos, cierra permisos de la base de datos que ya no se usan.
-          </p>
-          <pre className="whitespace-pre-wrap break-words rounded-2xl border border-white/10 bg-black/30 p-4 text-xs leading-relaxed font-mono max-h-72 overflow-y-auto">{SECURITY_SETUP_SQL}</pre>
-          <div className="flex flex-wrap gap-2 mt-4">
-            <button
-              onClick={async () => { try { await navigator.clipboard.writeText(SECURITY_SETUP_SQL); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* ignore */ } }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full portal-cta text-sm cursor-pointer"
-            >
-              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />} {copied ? 'Copiado' : 'Copiar SQL'}
-            </button>
-            <button onClick={load} className="px-4 py-2.5 rounded-full border border-white/15 text-sm hover:border-[var(--portal-line-strong)] cursor-pointer">Ya lo he ejecutado</button>
-          </div>
-        </Panel>
-      </Page>
-    );
-  }
+  const loadingBlock = !data && !error && <Skeleton className="h-56" />;
+  const canManage = !!data?.canManage;
 
   return (
-    <Page title="Seguridad" subtitle={myIp ? `Tu IP ahora: ${myIp}` : 'Registro de intentos raros y bloqueo de IPs'} width="max-w-5xl">
-      {error && <p role="alert" className="text-sm text-red-400 card-liquid rounded-2xl p-3">{error}</p>}
+    <Page
+      title="Seguridad"
+      width="max-w-3xl"
+      tabs={<Tabs label="Seguridad" value={tab} onChange={setTab} items={[{ id: 'acceso', label: 'Tu acceso' }, { id: 'actividad', label: 'Actividad' }, { id: 'ips', label: 'Bloqueos', count: data?.blocked.length }]} />}
+    >
+      {error && tab !== 'acceso' && <p role="alert" className="text-sm text-red-300">{error}</p>}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {[
-          { label: 'IPs bloqueadas', value: stats.blocked, tone: stats.blocked > 0 ? 'text-red-400' : '' },
-          { label: 'Eventos · 24 h', value: stats.last24, tone: '' },
-          { label: 'Claves falladas · 24 h', value: stats.logins, tone: stats.logins > 0 ? 'text-yellow-400' : '' },
-          { label: 'Ataques · 24 h', value: stats.attacks, tone: stats.attacks > 0 ? 'text-red-400' : '' },
-        ].map((k, i) => (
-          <div key={k.label} className="card-liquid rounded-3xl p-4 pn-in" style={{ animationDelay: `${i * 50}ms` }}>
-            <div className="pn-title mb-1.5">{k.label}</div>
-            <div className={cn('text-3xl font-semibold tabular-nums', k.tone)}>{k.value}</div>
-          </div>
-        ))}
-      </div>
+      {tab === 'acceso' && (
+        <>
+          <Panel title="Entrar con huella o cara"><PasskeysSettings /></Panel>
+          <Panel title="Contraseña y sesiones" text={`El panel se cierra solo tras ${IDLE_HOURS} horas sin usarlo.`}><ChangePassword /></Panel>
+        </>
+      )}
 
-      <Panel title="Tus IPs de confianza" delay={60}>
-        <p className="text-xs text-white/50 mb-3">
-          Estas IPs nunca se bloquean. Se añaden solas cuando entras al panel, y si entras desde una nueva te llega un aviso por Telegram. Quita las que ya no uses (por ejemplo, redes de cafeterías).
-        </p>
-        {trusted.length === 0 ? (
-          <EmptyState icon={<Laptop className="w-6 h-6" />} title="Aún no hay IPs registradas" text="Se registrará la tuya la próxima vez que inicies sesión, o puedes añadirla ahora." />
-        ) : (
-          <ul className="divide-y divide-white/10 -my-2">
-            {trusted.map((t) => (
-              <li key={t.ip} className="flex items-center gap-3 py-3">
-                <span className="w-9 h-9 rounded-xl bg-[var(--signal)]/10 text-[var(--signal)] border border-[var(--portal-line-strong)] flex items-center justify-center shrink-0"><Laptop className="w-4 h-4" /></span>
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-mono font-medium">{t.ip}{t.ip === myIp && <span className="ml-2 text-[10px] font-sans font-semibold text-[var(--signal)] border border-[var(--portal-line-strong)] rounded-full px-2 py-0.5">Tu IP ahora</span>}</div>
-                  <div className="text-xs text-white/50 truncate">{t.label || (t.auto ? 'Registrada al entrar' : 'Añadida a mano')}</div>
-                  <div className="text-[11px] text-white/35">Última vez {timeAgo(t.last_seen)}</div>
-                </div>
-                <button onClick={() => untrust(t.ip)} disabled={busy === t.ip} aria-label={`Quitar ${t.ip}`} className="w-9 h-9 rounded-xl text-white/40 hover:text-red-400 hover:bg-red-500/10 flex items-center justify-center cursor-pointer disabled:opacity-50">
-                  {busy === t.ip ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {myIp && !trusted.some((t) => t.ip === myIp) && (
-          <form onSubmit={(e) => { e.preventDefault(); trust(); }} className="mt-4 pt-4 border-t border-white/10 flex flex-col sm:flex-row gap-2">
-            <input value={trustLabel} onChange={(e) => setTrustLabel(e.target.value)} placeholder="Nombre (ej. Casa, Oficina, Móvil)" aria-label="Nombre de la IP" className="flex-1 rounded-full border px-4 py-2.5 text-sm outline-none" />
-            <button type="submit" disabled={busy === 'trust'} className="px-5 h-10 rounded-full portal-cta text-sm cursor-pointer disabled:opacity-40 inline-flex items-center justify-center gap-2">
-              {busy === 'trust' ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />} Añadir mi IP actual ({myIp})
+      {tab !== 'acceso' && setup && (
+        <Panel title="Faltan las tablas de seguridad" text="Copia este código, ejecútalo en Supabase → SQL Editor y vuelve aquí.">
+          <pre className="whitespace-pre-wrap break-words rounded-xl border border-white/10 bg-black/30 p-4 text-xs leading-relaxed font-mono max-h-72 overflow-y-auto">{SECURITY_SETUP_SQL}</pre>
+          <div className="flex flex-wrap gap-2 mt-4">
+            <button onClick={async () => { try { await navigator.clipboard.writeText(SECURITY_SETUP_SQL); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* ignore */ } }} className="pn-btn portal-cta">
+              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />} {copied ? 'Copiado' : 'Copiar código'}
             </button>
-          </form>
-        )}
-      </Panel>
+            <button onClick={load} className="pn-btn">Ya lo he ejecutado</button>
+          </div>
+        </Panel>
+      )}
 
-      <Panel title="IPs bloqueadas" delay={80}>
-        {blocked.length === 0 ? (
-          <EmptyState icon={<ShieldCheck className="w-6 h-6" />} title="Ninguna IP bloqueada" text="Cuando alguien haga algo raro (adivinar claves, buscar rutas de ataque…) se bloqueará solo y aparecerá aquí." />
-        ) : (
-          <ul className="divide-y divide-white/10 -my-2">
-            {blocked.map((b) => (
-              <li key={b.ip} className="flex items-center gap-3 py-3">
-                <span className="w-9 h-9 rounded-xl bg-red-500/10 text-red-400 border border-red-500/25 flex items-center justify-center shrink-0"><Ban className="w-4 h-4" /></span>
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-mono font-medium">{b.ip}</div>
-                  <div className="text-xs text-white/50 truncate">{b.reason}</div>
-                  <div className="text-[11px] text-white/35">{timeAgo(b.blocked_at)} · {until(b)}{b.manual ? ' · manual' : ''}</div>
-                </div>
-                <button onClick={() => call('DELETE', b.ip)} disabled={busy === b.ip} className="inline-flex items-center gap-1.5 px-3 h-9 rounded-full border border-white/15 text-xs hover:border-[var(--portal-line-strong)] disabled:opacity-50 cursor-pointer">
-                  {busy === b.ip ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Unlock className="w-3.5 h-3.5" />} Desbloquear
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+      {tab === 'actividad' && !setup && (loadingBlock || (data && (
+        <Panel title="Quién ha hecho qué" text="Entradas y cambios importantes del equipo. Se guardan 180 días.">
+          {data.activity.length === 0 ? <EmptyState title="Aún no hay actividad" text="Se empieza a apuntar desde la próxima entrada." /> : (
+            <ul className="divide-y divide-white/10 -my-3">
+              {data.activity.map((a) => (
+                <li key={a.id} className="py-3 flex items-baseline justify-between gap-4">
+                  <div className="min-w-0">
+                    <div className="text-[15px]">{AUDIT_LABEL[a.action] ?? a.action}{detail(a) && <span className="text-white/70"> · {detail(a)}</span>}</div>
+                    <div className="text-sm text-white/70 truncate">{a.who}{a.ip && a.ip !== 'unknown' ? ` desde ${a.ip}` : ''}</div>
+                  </div>
+                  <time dateTime={a.created_at} className="text-sm text-white/70 shrink-0">{when(a.created_at)}</time>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      )))}
 
-        <form onSubmit={(e) => { e.preventDefault(); call('POST', newIp.trim(), days === 'forever' ? null : Number(days)); }} className="mt-5 pt-4 border-t border-white/10 flex flex-col sm:flex-row gap-2">
-          <input value={newIp} onChange={(e) => setNewIp(e.target.value)} placeholder="Bloquear una IP a mano (ej. 203.0.113.7)" aria-label="IP a bloquear" className="flex-1 rounded-full border px-4 py-2.5 text-sm outline-none font-mono" />
-          <select value={days} onChange={(e) => setDays(e.target.value)} aria-label="Duración" className="rounded-full border px-4 py-2.5 text-sm outline-none">
-            <option value="1">1 día</option>
-            <option value="7">7 días</option>
-            <option value="30">30 días</option>
-            <option value="forever">Para siempre</option>
-          </select>
-          <button type="submit" disabled={!newIp.trim() || busy === newIp.trim()} className="px-5 h-10 rounded-full portal-cta text-sm disabled:opacity-40 cursor-pointer inline-flex items-center justify-center gap-2"><Ban className="w-4 h-4" /> Bloquear</button>
-        </form>
-      </Panel>
+      {tab === 'ips' && !setup && (loadingBlock || (data && (
+        <>
+          <Panel title="IPs bloqueadas" text="Quien falla la clave seis veces en 15 minutos o busca agujeros en la web se bloquea solo.">
+            {data.blocked.length === 0 ? <EmptyState icon={<ShieldCheck className="w-6 h-6" />} title="Nadie bloqueado" /> : (
+              <ul className="divide-y divide-white/10 -mt-3">
+                {data.blocked.map((b) => (
+                  <li key={b.ip} className={row}>
+                    <div className="min-w-0 flex-1 basis-52">
+                      <div className="text-[15px] font-medium break-all">{b.ip}</div>
+                      <div className="text-sm text-white/70 break-words">{b.reason}, {until(b)}</div>
+                    </div>
+                    {canManage && <button onClick={() => send(b.ip, 'DELETE', `?ip=${encodeURIComponent(b.ip)}`)} disabled={!!busy} className="pn-btn">{busy === b.ip && <Loader2 className="w-4 h-4 animate-spin" />} Desbloquear</button>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {canManage && (
+              <form onSubmit={async (e) => { e.preventDefault(); if (await block(newIp.trim(), days === 'forever' ? null : Number(days))) setNewIp(''); }} className="mt-3 pt-5 border-t border-white/10 grid sm:grid-cols-[1fr_10rem_auto] gap-3 items-end">
+                <label className="block"><span className="pn-label">Bloquear una IP</span><input required value={newIp} onChange={(e) => setNewIp(e.target.value)} placeholder="203.0.113.7" className="pn-field" /></label>
+                <label className="block"><span className="pn-label">Durante</span>
+                  <select value={days} onChange={(e) => setDays(e.target.value)} className="pn-field"><option value="1">1 día</option><option value="7">7 días</option><option value="30">30 días</option><option value="forever">Siempre</option></select>
+                </label>
+                <button type="submit" disabled={!!busy || !newIp.trim()} className="pn-btn">Bloquear</button>
+              </form>
+            )}
+          </Panel>
 
-      <Panel title="Actividad sospechosa · 7 días" delay={140}>
-        {byIp.length === 0 ? (
-          <EmptyState icon={<ShieldCheck className="w-6 h-6" />} title="Todo tranquilo" text="No hay intentos raros sin bloquear." />
-        ) : (
-          <ul className="divide-y divide-white/10 -my-2">
-            {byIp.map((g) => (
-              <li key={g.ip} className="flex items-center gap-3 py-3">
-                <span className="w-9 h-9 rounded-xl bg-yellow-400/10 text-yellow-400 border border-yellow-400/25 flex items-center justify-center shrink-0"><ShieldAlert className="w-4 h-4" /></span>
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-mono font-medium">{g.ip} <span className="text-white/40 font-sans font-normal">· {g.n} {g.n === 1 ? 'evento' : 'eventos'}</span></div>
-                  <div className="text-xs text-white/50 truncate">{[...g.kinds].map((k) => KIND_LABEL[k]).join(', ')}</div>
-                  {g.paths.size > 0 && <div className="text-[11px] text-white/35 truncate font-mono">{[...g.paths].slice(0, 3).join('  ')}</div>}
-                  <div className="text-[11px] text-white/35">{timeAgo(g.last)}</div>
-                </div>
-                {g.ip !== myIp && (
-                  <button onClick={() => call('POST', g.ip, 30)} disabled={busy === g.ip} className="inline-flex items-center gap-1.5 px-3 h-9 rounded-full border border-red-400/30 text-red-400 text-xs hover:bg-red-500/10 disabled:opacity-50 cursor-pointer">
-                    {busy === g.ip ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Ban className="w-3.5 h-3.5" />} Bloquear 30 d
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
+          <Panel title="Intentos sospechosos" text="Últimos 7 días, sin contar las IPs ya bloqueadas.">
+            {suspicious.length === 0 ? <EmptyState icon={<ShieldCheck className="w-6 h-6" />} title="Todo tranquilo" /> : (
+              <ul className="divide-y divide-white/10 -my-3">
+                {suspicious.map((g) => (
+                  <li key={g.ip} className={row}>
+                    <div className="min-w-0 flex-1 basis-52">
+                      <div className="text-[15px] font-medium break-all">{g.ip}</div>
+                      <div className="text-sm text-white/70">{[...g.kinds].map((k) => KIND_LABEL[k]).join(', ')}. {g.n === 1 ? 'Una vez' : `${g.n} veces`}, {timeAgo(g.last).toLowerCase()}</div>
+                    </div>
+                    {canManage && g.ip !== data.myIp && <button onClick={() => block(g.ip, 30)} disabled={!!busy} className="pn-btn pn-btn-danger">{busy === g.ip && <Loader2 className="w-4 h-4 animate-spin" />} Bloquear 30 días</button>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
 
-      <p className="text-xs text-white/35">
-        Bloqueo automático: 6 claves mal en 15 min (24 h) · rutas de escáner o datos de ataque (30 días) · cuenta de cliente que toca zonas de admin 3 veces (7 días) · demasiadas peticiones (1 h). Las IPs de confianza (y las de <code className="font-mono">SECURITY_ALLOWLIST_IPS</code>) nunca se bloquean.
-      </p>
+          <Panel title="IPs de confianza" text="Nunca se bloquean. Se añaden solas al entrar en el panel; quita las de redes que no sean tuyas.">
+            {data.trusted.length === 0 ? <EmptyState title="Ninguna todavía" /> : (
+              <ul className="divide-y divide-white/10 -my-3">
+                {data.trusted.map((t) => (
+                  <li key={t.ip} className="flex items-center gap-3 py-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[15px] font-medium break-all">{t.ip}{t.ip === data.myIp && <span className="text-[var(--signal)] font-normal"> (la tuya)</span>}</div>
+                      <div className="text-sm text-white/70 truncate">{t.label || (t.auto ? 'Añadida al entrar' : 'Añadida a mano')}, usada {timeAgo(t.last_seen).toLowerCase()}</div>
+                    </div>
+                    {canManage && <button onClick={() => send(t.ip, 'DELETE', `?ip=${encodeURIComponent(t.ip)}&trusted=1`)} disabled={!!busy} aria-label={`Quitar ${t.ip}`} title="Quitar" className="pn-icon-btn"><Trash2 className="w-[18px] h-[18px]" /></button>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {canManage && data.myIp && data.myIp !== 'unknown' && !data.trusted.some((t) => t.ip === data.myIp) && (
+              <form onSubmit={async (e) => { e.preventDefault(); if (await send('trust', 'POST', '', { trust: true, label: trustLabel.trim() || undefined })) setTrustLabel(''); }} className="mt-5 pt-5 border-t border-white/10 flex flex-col sm:flex-row sm:items-end gap-3">
+                <label className="block flex-1"><span className="pn-label">Tu IP actual es {data.myIp}. Ponle un nombre</span><input value={trustLabel} onChange={(e) => setTrustLabel(e.target.value)} maxLength={80} placeholder="Oficina" className="pn-field" /></label>
+                <button type="submit" disabled={!!busy} className="pn-btn">Añadir</button>
+              </form>
+            )}
+          </Panel>
+        </>
+      )))}
     </Page>
   );
 }

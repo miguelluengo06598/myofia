@@ -9,10 +9,10 @@ interface StatusMeta {
 }
 
 const BASE: Record<LeadStatus, Omit<StatusMeta, 'label'>> = {
-  new: { badgeClass: 'bg-[var(--signal)]/15 text-[var(--signal)] border border-[var(--signal)]/30', dotColor: 'bg-[var(--signal)]' },
-  contacted: { badgeClass: 'bg-blue-500/10 text-blue-400 border border-blue-500/20', dotColor: 'bg-blue-400' },
-  won: { badgeClass: 'bg-olive-500/10 text-olive-400 border border-olive-500/20', dotColor: 'bg-olive-400' },
-  lost: { badgeClass: 'bg-gray-800/30 text-gray-400 border border-gray-700', dotColor: 'bg-gray-500' },
+  new: { badgeClass: 'bg-[#d3ff3c] text-[#0c1208]', dotColor: 'bg-[#4d6a12]' },
+  contacted: { badgeClass: 'bg-[#d3ff3c]/15 text-[#d3ff3c]', dotColor: 'bg-[#8fae1c]' },
+  won: { badgeClass: 'bg-white/15 text-white', dotColor: 'bg-white' },
+  lost: { badgeClass: 'bg-white/[0.06] text-white/70', dotColor: 'bg-white/40' },
 };
 
 const LABELS: Record<LeadStatus, string> = { new: 'Nueva', contacted: 'Contactada', won: 'Ganada', lost: 'Descartada' };

@@ -102,6 +102,14 @@ const nextConfig: NextConfig = {
         source: '/(.*)',
         headers: securityHeaders,
       },
+      // Datos de clientes: ni se guardan en cachés ni se indexan
+      ...['/api/:path*', '/portal/:path*', '/portal', '/auth/:path*', '/propuesta'].map((source) => ({
+        source,
+        headers: [
+          { key: 'Cache-Control', value: 'private, no-store' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
+      })),
       {
         source: '/propuesta',
         headers: [{ key: 'Content-Security-Policy', value: proposalCsp }],

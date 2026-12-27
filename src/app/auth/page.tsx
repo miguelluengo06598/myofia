@@ -80,7 +80,7 @@ export default function AuthPage() {
 
   if (loading || !authConfig) {
     return (
-      <div className="home-root min-h-screen flex items-center justify-center">
+      <div className="home-root glass-site min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--signal)]" />
       </div>
     );
@@ -90,7 +90,7 @@ export default function AuthPage() {
 
 
   return (
-    <AuthShell businessName={authConfig?.agency_name || 'myofia'} title="Tu panel de *rodaje.*">
+    <AuthShell businessName={authConfig?.agency_name || 'myofia'}>
       {logoUrl && <img src={logoUrl} alt="" className="w-14 h-14 object-contain mb-6" />}
       {DEMO_MODE && DEMO_EMAIL ? (
         <div className="w-full max-w-sm flex flex-col gap-4">

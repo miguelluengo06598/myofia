@@ -71,17 +71,17 @@ export function PasskeysSettings() {
 
   if (setup) {
     return (
-      <div className="card-liquid rounded-3xl p-5 md:p-6 space-y-4">
+      <div className="space-y-4">
         <p className="text-sm text-white/65">Para activar los passkeys hace falta crear unas tablas. Copia este código, pégalo en <b>Supabase → SQL Editor → Run</b> y vuelve aquí.</p>
         <pre className="whitespace-pre-wrap break-words rounded-2xl border border-white/10 bg-black/30 p-4 text-xs leading-relaxed font-mono max-h-64 overflow-y-auto">{PASSKEY_SETUP_SQL}</pre>
         <div className="flex flex-wrap gap-2">
           <button
             onClick={async () => { try { await navigator.clipboard.writeText(PASSKEY_SETUP_SQL); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* ignore */ } }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full portal-cta text-sm cursor-pointer"
+            className="pn-btn portal-cta"
           >
             {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />} {copied ? 'Copiado' : 'Copiar SQL'}
           </button>
-          <button onClick={() => { setSetup(false); load(); }} className="px-4 py-2.5 rounded-full border border-white/15 text-sm hover:border-[var(--portal-line-strong)] cursor-pointer">Ya lo he ejecutado</button>
+          <button onClick={() => { setSetup(false); load(); }} className="pn-btn">Ya lo he ejecutado</button>
         </div>
       </div>
     );
@@ -91,9 +91,9 @@ export function PasskeysSettings() {
   const active = count >= PASSKEYS_REQUIRED;
 
   return (
-    <div className="card-liquid rounded-3xl p-5 md:p-6 space-y-5">
-      <div className={cn('rounded-2xl border p-4 flex items-start gap-3', active ? 'border-green-400/30 bg-green-400/[0.06]' : 'border-yellow-400/30 bg-yellow-400/[0.06]')}>
-        {active ? <ShieldCheck className="w-5 h-5 text-green-400 shrink-0 mt-0.5" /> : <Fingerprint className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />}
+    <div className="space-y-5">
+      <div className={'flex items-start gap-3'}>
+        {active ? <ShieldCheck className="w-5 h-5 text-[var(--signal)] shrink-0 mt-0.5" /> : <Fingerprint className="w-5 h-5 text-amber-200 shrink-0 mt-0.5" />}
         <div className="text-sm">
           <div className="font-semibold">{active ? 'Acceso con passkey obligatorio' : count === 0 ? 'Aún no tienes ningún passkey' : 'Falta un dispositivo para activarlo'}</div>
           <p className="text-white/65 mt-1">
@@ -113,26 +113,26 @@ export function PasskeysSettings() {
               <span className="w-9 h-9 rounded-xl bg-[var(--signal)]/10 text-[var(--signal)] border border-[var(--portal-line-strong)] flex items-center justify-center shrink-0"><Smartphone className="w-4 h-4" /></span>
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium truncate">{r.name}</div>
-                <div className="text-xs text-white/45">Añadido {timeAgo(r.created_at)} · {r.last_used_at ? `usado ${timeAgo(r.last_used_at)}` : 'sin usar todavía'}{r.backed_up ? ' · copia en tu cuenta' : ''}</div>
+                <div className="text-sm text-white/70">Añadido {timeAgo(r.created_at)} · {r.last_used_at ? `usado ${timeAgo(r.last_used_at)}` : 'sin usar todavía'}{r.backed_up ? ' · copia en tu cuenta' : ''}</div>
               </div>
-              <button onClick={() => remove(r)} aria-label={`Quitar ${r.name}`} className="w-9 h-9 rounded-xl text-white/40 hover:text-red-400 hover:bg-red-500/10 flex items-center justify-center cursor-pointer"><Trash2 className="w-4 h-4" /></button>
+              <button onClick={() => remove(r)} aria-label={`Quitar ${r.name}`} className="w-9 h-9 rounded-xl text-white/70 hover:text-red-300 hover:bg-red-500/10 flex items-center justify-center cursor-pointer"><Trash2 className="w-4 h-4" /></button>
             </li>
           ))}
         </ul>
       )}
 
       {!supported ? (
-        <p className="text-sm text-yellow-400">Este navegador no admite passkeys. Prueba con Chrome, Safari, Edge o Firefox actualizados.</p>
+        <p className="text-sm text-amber-200">Este navegador no admite passkeys. Prueba con Chrome, Safari, Edge o Firefox actualizados.</p>
       ) : (
         <div className="flex flex-col sm:flex-row gap-2">
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Nombre del dispositivo (ej. iPhone de Miguel)" aria-label="Nombre del dispositivo" className="flex-1 rounded-full border px-4 py-2.5 text-sm outline-none" />
-          <button onClick={add} disabled={busy} className="inline-flex items-center justify-center gap-2 px-5 h-11 rounded-full portal-cta text-sm cursor-pointer disabled:opacity-50">
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Nombre del dispositivo (ej. mi móvil)" aria-label="Nombre del dispositivo" className="flex-1 pn-field" />
+          <button onClick={add} disabled={busy} className="pn-btn portal-cta">
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Fingerprint className="w-4 h-4" />} Añadir este dispositivo
           </button>
         </div>
       )}
-      <p className="text-xs text-white/45">Para registrar tu móvil desde el ordenador, pulsa el botón: el navegador mostrará un QR. Escanéalo con el móvil y confirma con tu huella.</p>
-      {msg && <p role="status" className={cn('text-sm', msg.ok ? 'text-green-400' : 'text-red-400')}>{msg.text}</p>}
+      <p className="text-sm text-white/70">Para registrar tu móvil desde el ordenador, pulsa el botón: el navegador mostrará un QR. Escanéalo con el móvil y confirma con tu huella.</p>
+      {msg && <p role="status" className={cn('text-sm', msg.ok ? 'text-[var(--signal)]' : 'text-red-300')}>{msg.text}</p>}
     </div>
   );
 }

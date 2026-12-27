@@ -13,6 +13,7 @@ import { encrypt, decrypt } from '@/lib/encryption';
 import { checkRateLimit } from '@/lib/validation';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { requireAgencyPrincipal } from '@/lib/agencyAccess';
+import { audit } from '@/lib/audit';
 import { resolveEffectiveUserId } from '@/lib/teamAccess';
 import { canManageBilling, getEffectiveOwnerId } from '@/lib/teamUtils';
 
@@ -79,7 +80,7 @@ export async function POST(req: NextRequest) {
     // Validate required fields - password is optional when updating existing settings
     if (!host || !smtpUser || !sender) {
       return NextResponse.json(
-        { error: 'Required fields: host, user, sender' },
+        { error: 'Faltan el servidor, el usuario o el remitente' },
         { status: 400 }
       );
     }
@@ -87,7 +88,7 @@ export async function POST(req: NextRequest) {
     // Password is required for new setups, optional for updates
     if (!isUpdate && !password) {
       return NextResponse.json(
-        { error: 'Password is required for initial SMTP setup' },
+        { error: 'Escribe la contraseña del correo' },
         { status: 400 }
       );
     }
@@ -96,7 +97,7 @@ export async function POST(req: NextRequest) {
     const emailRegex = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/;
     if (!emailRegex.test(sender)) {
       return NextResponse.json(
-        { error: 'Invalid sender email format' },
+        { error: 'El email del remitente no es válido' },
         { status: 400 }
       );
     }
@@ -176,6 +177,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    await audit(req, { ownerId: effectiveUserId, userId: user.id }, 'smtp_saved');
     return NextResponse.json({
       success: true,
       message: 'SMTP settings saved successfully',
@@ -227,6 +229,7 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
+    await audit(req, { ownerId: effectiveUserId, userId: user.id }, 'smtp_disabled');
     return NextResponse.json({
       success: true,
       message: 'Custom SMTP disabled',

@@ -24,8 +24,8 @@ export default function AvisoLegalPage() {
 
       <H2>2. Objeto</H2>
       <p>
-        La Web ofrece información sobre los servicios de {LEGAL.brand} —creación de vídeos con inteligencia artificial y contenido para negocios y
-        empresas— y permite contratarlos online, solicitar propuestas, reservar llamadas y acceder a un área de cliente.
+        La Web ofrece información sobre los servicios de {LEGAL.brand} —campañas publicitarias, montaje de CRM y automatización de mensajes para
+        empresas— y permite solicitar un análisis o una propuesta. También da acceso a un panel privado para el equipo.
       </p>
 
       <H2>3. Condiciones de uso</H2>
@@ -66,10 +66,6 @@ export default function AvisoLegalPage() {
       <p>
         Este Aviso legal se rige por la legislación española. Para cualquier controversia, las partes se someten a los juzgados y tribunales que
         correspondan conforme a la normativa aplicable; si el usuario es consumidor, a los de su domicilio.
-      </p>
-      <p>
-        Los consumidores de la Unión Europea pueden acudir a la plataforma de resolución de litigios en línea de la Comisión Europea:{' '}
-        <a href="https://ec.europa.eu/consumers/odr" target="_blank" rel="noopener noreferrer">ec.europa.eu/consumers/odr</a>.
       </p>
     </LegalPage>
   );

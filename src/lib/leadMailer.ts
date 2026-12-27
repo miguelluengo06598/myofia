@@ -12,7 +12,7 @@ export interface LeadMailer {
   from: string;
   /** Where the "new lead" notification goes (varias direcciones separadas por comas) */
   to: string;
-  /** 'panel' = SMTP configured in Ajustes → Pagos y email; 'env' = variables de entorno */
+  /** 'panel' = SMTP configured in Ajustes → Correo; 'env' = variables de entorno */
   origin: 'panel' | 'env';
 }
 

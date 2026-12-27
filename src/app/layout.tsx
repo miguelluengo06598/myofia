@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import './studio.css';
+import './glass.css';
+import './portal.css';
 import { AuthProvider } from '@/components/AuthContext';
 import { Suspense } from 'react';
 import CookieConsent from '@/components/CookieConsent';
@@ -9,8 +11,8 @@ import WebAnalytics from '@/components/WebAnalytics';
 import StudioChrome from '@/components/studio/StudioChrome';
 
 export const metadata: Metadata = {
-  title: 'Myofia — Agencia de contenido y marketing',
-  description: 'Agencia de creación de contenido y estrategia de marketing para empresas.',
+  title: 'Myofia — Campañas, CRM a medida y bots de WhatsApp',
+  description: 'Sistemas de captación para empresas: campañas en Meta y TikTok, CRM a medida y bots de WhatsApp.',
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },

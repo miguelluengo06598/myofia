@@ -3,6 +3,10 @@
 /** Passkeys que hacen falta para que sea obligatorio (dos dispositivos: así perder uno no te deja fuera). */
 export const PASSKEYS_REQUIRED = 2;
 
+/** Contraseña de las cuentas del equipo. Supabase usa bcrypt, que ignora lo que pase de 72 bytes. */
+export const ACCOUNT_PASSWORD_MIN = 10;
+export const ACCOUNT_PASSWORD_MAX = 72;
+
 /** SQL de migrations/myofia-schema.sql: el panel lo enseña si las tablas todavía no existen. */
 export const PASSKEY_SETUP_SQL = `-- Passkeys (huella / cara) para administradores y trabajadores.
 -- Idempotente: se puede ejecutar más de una vez. Pégalo en Supabase → SQL Editor → Run.

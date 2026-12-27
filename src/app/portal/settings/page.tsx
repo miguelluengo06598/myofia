@@ -1,75 +1,42 @@
 'use client';
 
-import { useEffect } from 'react';
+import { Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AccountSettings } from '@/components/settings/AccountSettings';
 import { AgencyBranding } from '@/components/settings/AgencyBranding';
 import { TeamMembers } from '@/components/settings/TeamMembers';
 import { SmtpIntegration } from '@/components/settings/SmtpIntegration';
-import { PasskeysSettings } from '@/components/settings/PasskeysSettings';
 import { usePortalRoleContext } from '@/app/portal/context';
-import { useSettingsContext } from './context';
+import { Page, Panel, Tabs } from '@/components/portal/ui';
 
-export default function PortalSettingsPage() {
-  const { activeTab, loading } = useSettingsContext();
-  const { role } = usePortalRoleContext();
+type Tab = 'cuenta' | 'equipo' | 'empresa' | 'correo';
 
-  // Scroll to hash target once loading finishes and content is rendered
-  useEffect(() => {
-    if (loading) return;
-    const hash = window.location.hash.replace('#', '');
-    if (!hash) return;
-    setTimeout(() => {
-      const el = document.getElementById(hash);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 50);
-  }, [loading, activeTab]);
+function Settings() {
+  const { teamRole } = usePortalRoleContext();
+  const router = useRouter();
+  const wanted = useSearchParams()?.get('tab');
+
+  // Cada persona ve solo lo que el servidor le deja cambiar. La marca se guarda en el perfil del propietario.
+  const tabs: { id: Tab; label: string }[] = [{ id: 'cuenta', label: 'Cuenta' }];
+  if (teamRole && teamRole !== 'member') tabs.push({ id: 'equipo', label: 'Equipo' });
+  if (teamRole === 'owner') tabs.push({ id: 'empresa', label: 'Empresa' });
+  if (teamRole === 'owner' || teamRole === 'admin') tabs.push({ id: 'correo', label: 'Correo' });
+  const tab = tabs.find((t) => t.id === wanted)?.id ?? 'cuenta';
 
   return (
-    <div className="flex-1 overflow-y-auto">
-      <div className="max-w-5xl mx-auto px-4 md:px-8 pb-10 pt-2">
-        {activeTab === 'account' && (
-          <div className='space-y-8'>
-            <section id='account-settings' className='scroll-mt-24'>
-              <h2 className='pn-title mb-4'>Cuenta</h2>
-              <AccountSettings />
-            </section>
-
-            {role === 'agency' && (
-              <section id='passkeys' className='scroll-mt-24'>
-                <h2 className='pn-title mb-4'>Passkeys · acceso con huella</h2>
-                <PasskeysSettings />
-              </section>
-            )}
-          </div>
-        )}
-
-        {activeTab === 'company' && (
-          <>
-            <section id="team-members" className='scroll-mt-24 mb-8'>
-              <h2 className='pn-title mb-4'>Equipo</h2>
-              <TeamMembers />
-            </section>
-
-            <div className='space-y-8'>
-              <section id="branding" className='scroll-mt-24'>
-                <h2 className='pn-title mb-4'>Nombre y logo</h2>
-                <AgencyBranding />
-              </section>
-            </div>
-
-          </>
-        )}
-
-        {activeTab === 'connections' && (
-          <div className='space-y-8'>
-            <section id="smtp" className="scroll-mt-24">
-              <h2 className="pn-title mb-4">Email (avisos de solicitudes)</h2>
-              <SmtpIntegration />
-            </section>
-          </div>
-        )}
-
-      </div>
-    </div>
+    <Page
+      title="Ajustes"
+      width="max-w-3xl"
+      tabs={tabs.length > 1 && <Tabs label="Ajustes" value={tab} onChange={(t) => router.replace(`/portal/settings?tab=${t}`)} items={tabs} />}
+    >
+      {tab === 'cuenta' && <Panel title="Tus datos"><AccountSettings /></Panel>}
+      {tab === 'equipo' && <Panel title="Equipo" text="Quién puede entrar en el panel y qué puede hacer."><TeamMembers /></Panel>}
+      {tab === 'empresa' && <Panel title="Nombre y logo" text="Se ven en la web, en la pantalla de acceso y en el panel."><AgencyBranding /></Panel>}
+      {tab === 'correo' && <Panel title="Correo de salida" text="Desde aquí salen los avisos de solicitudes nuevas y las invitaciones al equipo."><SmtpIntegration /></Panel>}
+    </Page>
   );
+}
+
+export default function PortalSettingsPage() {
+  return <Suspense fallback={null}><Settings /></Suspense>;
 }

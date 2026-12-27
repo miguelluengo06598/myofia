@@ -13,6 +13,8 @@ interface LeadDetailModalProps {
   onClose: () => void;
   accessToken: string | undefined;
   onChange: () => void;
+  /** Los miembros de solo lectura no ven los botones de cambiar o borrar */
+  canEdit: boolean;
 }
 
 const initials = (name: string) =>
@@ -23,7 +25,7 @@ const initials = (name: string) =>
     .map((w) => w[0]!.toUpperCase())
     .join('') || '?';
 
-export default function LeadDetailModal({ lead, onClose, accessToken, onChange }: LeadDetailModalProps) {
+export default function LeadDetailModal({ lead, onClose, accessToken, onChange, canEdit }: LeadDetailModalProps) {
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -87,26 +89,26 @@ export default function LeadDetailModal({ lead, onClose, accessToken, onChange }
         role="dialog"
         aria-modal="true"
         aria-labelledby="lead-detail-title"
-        className="card-liquid rounded-t-3xl sm:rounded-none sm:rounded-l-3xl w-full sm:max-w-xl h-[94dvh] sm:h-auto flex flex-col overflow-hidden"
+        className="card-liquid pn-drawer w-full sm:max-w-xl h-[94dvh] sm:h-auto flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-5 pt-5 pb-4 border-b border-white/10 shrink-0">
           <div className="flex items-start gap-4">
-            <div className="w-14 h-14 rounded-2xl shrink-0 flex items-center justify-center font-kinetic text-lg text-[var(--signal)] bg-[var(--signal)]/10 border border-[var(--portal-line-strong)] shadow-[0_0_24px_-6px_var(--portal-glow)]">
+            <div className="w-14 h-14 rounded-2xl shrink-0 flex items-center justify-center font-kinetic text-lg text-[var(--signal)] bg-[var(--signal)]/10 border border-[var(--portal-line-strong)]">
               {initials(lead.name)}
             </div>
             <div className="min-w-0 flex-1">
-              <h2 id="lead-detail-title" className="font-kinetic uppercase text-lg leading-tight truncate">{lead.name}</h2>
-              {lead.company && <p className="text-xs text-white/50 flex items-center gap-1 mt-0.5 truncate"><Building2 className="w-3 h-3 shrink-0" />{lead.company}</p>}
+              <h2 id="lead-detail-title" className="text-lg font-semibold leading-tight truncate">{lead.name}</h2>
+              {lead.company && <p className="text-xs text-white/70 flex items-center gap-1 mt-0.5 truncate"><Building2 className="w-3 h-3 shrink-0" />{lead.company}</p>}
               <div className="flex flex-wrap items-center gap-1.5 mt-2">
                 <span className={cn('px-2.5 py-0.5 text-xs rounded-full inline-flex items-center gap-1.5', meta.badgeClass)}>
                   <span className={cn('w-1.5 h-1.5 rounded-full', meta.dotColor)} />
                   {meta.label}
                 </span>
-                <span className="text-xs text-white/40">{timeAgo(lead.created_at)}</span>
+                <span className="text-xs text-white/70">{timeAgo(lead.created_at)}</span>
               </div>
             </div>
-            <button onClick={onClose} className="text-white/40 hover:text-white cursor-pointer" aria-label="Cerrar">
+            <button onClick={onClose} className="text-white/70 hover:text-white cursor-pointer" aria-label="Cerrar">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -114,7 +116,7 @@ export default function LeadDetailModal({ lead, onClose, accessToken, onChange }
           {contact.length > 0 && (
             <div className={cn('grid gap-2 mt-4', contact.length === 3 ? 'grid-cols-3' : contact.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
               {contact.map((c) => (
-                <a key={c.label} href={c.href} {...(c.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="flex items-center justify-center gap-2 h-10 rounded-full border border-white/12 hover:border-[var(--portal-line-strong)] text-sm">
+                <a key={c.label} href={c.href} {...(c.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="pn-btn px-2!">
                   <c.icon className={cn('w-4 h-4', c.tone)} /> {c.label}
                 </a>
               ))}
@@ -124,8 +126,8 @@ export default function LeadDetailModal({ lead, onClose, accessToken, onChange }
 
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
-            {lead.email && <div className="rounded-xl border border-white/10 p-3 min-w-0"><dt className="text-[11px] text-white/40">Email</dt><dd className="truncate">{lead.email}</dd></div>}
-            {lead.phone && <div className="rounded-xl border border-white/10 p-3"><dt className="text-[11px] text-white/40">Teléfono</dt><dd>{lead.phone}</dd></div>}
+            {lead.email && <div className="rounded-xl border border-white/10 p-3 min-w-0"><dt className="text-[13px] text-white/70">Email</dt><dd className="truncate">{lead.email}</dd></div>}
+            {lead.phone && <div className="rounded-xl border border-white/10 p-3"><dt className="text-[13px] text-white/70">Teléfono</dt><dd>{lead.phone}</dd></div>}
           </dl>
 
           <section>
@@ -137,7 +139,7 @@ export default function LeadDetailModal({ lead, onClose, accessToken, onChange }
             <div className="pn-title mb-2">Estado</div>
             <div className="flex flex-wrap gap-1.5">
               {statusOptions().map((opt) => (
-                <button key={opt.value} onClick={() => updateLead({ status: opt.value })} disabled={saving || lead.status === opt.value} aria-pressed={lead.status === opt.value} className="pn-chip">
+                <button key={opt.value} onClick={() => updateLead({ status: opt.value })} disabled={!canEdit || saving} aria-pressed={lead.status === opt.value} className="pn-chip">
                   {opt.label}
                 </button>
               ))}
@@ -148,33 +150,34 @@ export default function LeadDetailModal({ lead, onClose, accessToken, onChange }
             <label htmlFor="lead-notes" className="pn-title mb-2 block">Notas internas</label>
             <textarea
               id="lead-notes"
+              readOnly={!canEdit}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               onBlur={() => notes !== (lead.notes || '') && updateLead({ notes })}
               rows={4}
               placeholder="Solo las ves tú y tu equipo"
-              className="w-full rounded-2xl border px-4 py-3 text-sm outline-none resize-y"
+              className="w-full pn-field resize-y"
             />
-            {saving && <span className="text-[11px] text-white/40 inline-flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Guardando…</span>}
+            {saving && <span className="text-[13px] text-white/70 inline-flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Guardando…</span>}
           </section>
 
           {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
 
-          <div className="flex justify-end pt-1">
+          {canEdit && <div className="flex justify-end pt-1">
             {confirmDelete ? (
               <div className="flex items-center gap-2">
-                <span className="text-xs text-white/60">¿Eliminar esta solicitud?</span>
-                <button onClick={() => setConfirmDelete(false)} className="px-3 h-8 rounded-full text-xs text-white/60 hover:text-white cursor-pointer">No</button>
+                <span className="text-xs text-white/70">¿Eliminar esta solicitud?</span>
+                <button onClick={() => setConfirmDelete(false)} className="px-3 h-8 rounded-full text-xs text-white/70 hover:text-white cursor-pointer">No</button>
                 <button onClick={handleDelete} disabled={deleting} className="px-3 h-8 rounded-full text-xs bg-red-500/15 text-red-400 border border-red-500/30 cursor-pointer disabled:opacity-50">
                   {deleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Sí, eliminar'}
                 </button>
               </div>
             ) : (
-              <button onClick={() => setConfirmDelete(true)} className="inline-flex items-center gap-1 text-xs text-white/40 hover:text-red-400 cursor-pointer">
+              <button onClick={() => setConfirmDelete(true)} className="inline-flex items-center gap-1 text-xs text-white/70 hover:text-red-400 cursor-pointer">
                 <Trash2 className="w-3.5 h-3.5" /> Eliminar
               </button>
             )}
-          </div>
+          </div>}
         </div>
       </div>
     </div>

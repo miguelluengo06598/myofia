@@ -17,7 +17,7 @@ export const LEGAL_LINKS = [
 
 export function H2({ children }: { children: ReactNode }) {
   return (
-    <h2 className="font-kinetic font-bold uppercase tracking-tight text-lg md:text-xl mt-14 mb-4 pt-6 border-t border-[#16210e]/15 text-[#16210e]">
+    <h2 className="text-xl font-semibold text-[#fff] mt-10 mb-3 pt-8 border-t border-[var(--glass-line)]">
       {children}
     </h2>
   );
@@ -25,23 +25,16 @@ export function H2({ children }: { children: ReactNode }) {
 
 export default function LegalPage({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="home-root min-h-screen">
+    <div className="home-root glass-site min-h-screen">
+      <div className="scene-light" aria-hidden="true" />
       <SiteNav businessName={LEGAL.brand} items={LEGAL_LINKS.map((l) => ({ href: l.href, label: l.label.replace(' y condiciones', '') }))} />
 
-      <main id="contenido">
-        <section className="ink ink-glow px-5 md:px-10 pt-32 md:pt-40 pb-14 md:pb-20">
-          <div className="max-w-3xl mx-auto">
-            <span className="kicker">/ Legal</span>
-            <h1 className="display-md mt-5">{title}</h1>
-            <p className="font-mono-studio text-xs tracking-[0.14em] uppercase text-white/50 mt-6">Última actualización: {LEGAL.updated}</p>
-          </div>
-        </section>
-
-        <section className="px-5 md:px-10 py-14 md:py-20">
-          <article className="max-w-3xl mx-auto leading-relaxed text-[16px] text-[#16210e]/85 [&_p]:my-3.5 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-3.5 [&_li]:my-1.5 [&_a]:underline [&_a]:underline-offset-4 [&_a]:decoration-[var(--olive)] [&_a:hover]:text-[var(--olive)] [&_strong]:text-[#16210e] [&_table]:w-full [&_table]:text-sm [&_th]:text-left [&_th]:py-2.5 [&_th]:pr-3 [&_td]:py-2.5 [&_td]:pr-3 [&_td]:align-top [&_tr]:border-b [&_tr]:border-[#16210e]/15 [&_table]:block [&_table]:overflow-x-auto">
+      <main id="contenido" className="g-wrap relative z-[2] pt-28 md:pt-32">
+          <article className="glass legal-text mx-auto max-w-4xl p-6 sm:p-10 lg:p-12 [&_p]:my-3.5 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-3.5 [&_li]:my-1.5 [&_table]:w-full [&_table]:text-sm [&_th]:text-left [&_th]:py-2.5 [&_th]:pr-3 [&_td]:py-2.5 [&_td]:pr-3 [&_td]:align-top [&_table]:block [&_table]:overflow-x-auto">
+            <h1 className="g-title">{title}</h1>
+            <p className="text-sm">Última actualización: {LEGAL.updated}</p>
             {children}
           </article>
-        </section>
       </main>
 
       <SiteFooter businessName={LEGAL.brand} />

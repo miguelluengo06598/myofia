@@ -1,78 +1,24 @@
-'use client';
-
-import { useRef } from 'react';
-import { motion, useScroll, useSpring } from 'framer-motion';
-
 const STEPS = [
-  {
-    n: '01',
-    title: 'Brief',
-    description: 'Nos cuentas qué vendes, a quién y cómo hablas. Con eso entendemos tu negocio antes de escribir una línea.',
-  },
-  {
-    n: '02',
-    title: 'Guion para tu visto bueno',
-    description: 'Escribimos los guiones y te los enviamos. Pides los cambios que quieras y no producimos nada hasta que los apruebes.',
-  },
-  {
-    n: '03',
-    title: 'Producción',
-    description: 'Con el guion aprobado creamos los vídeos con IA: voz, subtítulos y el formato de cada red.',
-  },
-  {
-    n: '04',
-    title: 'Ajustes y entrega',
-    description: 'Revisas el resultado, te lo ajustamos y lo recibes listo para publicar.',
-  },
-];
+  ['Análisis y propuesta', 'Vemos cómo te llegan hoy los contactos y quién los atiende. Con eso preparamos la propuesta de campaña.'],
+  ['Montaje', 'Creamos los anuncios y montamos el CRM a tu gusto, con las fases y los campos que usa tu equipo.'],
+  ['WhatsApp y plantillas', 'Conectamos los bots, probamos cada recorrido y revisamos contigo las plantillas. Cuando las apruebas, las enviamos a WhatsApp para su validación.'],
+  ['Lanzamiento', 'Activamos la campaña y el sistema. Te lo entregamos con formación o lo llevamos y mejoramos cada mes.'],
+] as const;
 
 export default function Process() {
-  const ref = useRef<HTMLDivElement>(null);
-  // El raíl se rellena según avanzas por la sección: un pequeño "montaje" de las cuatro tomas
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 80%', 'end 60%'] });
-  const fill = useSpring(scrollYProgress, { stiffness: 90, damping: 24, mass: 0.4 });
-
   return (
-    <section id="metodo" className="ink ink-glow px-5 md:px-10 py-24 md:py-36 border-t border-[var(--ink-line)]">
-      <div className="max-w-[1320px] mx-auto">
-        <div className="mb-16 md:mb-24">
-          <span className="kicker">/ 03 · Montaje</span>
-          <h2 className="display-lg mt-5">
-            Cómo <em>trabajamos</em>
-          </h2>
-        </div>
-
-        <div ref={ref} className="reel">
-          <div className="reel__rail hidden md:block" aria-hidden="true">
-            <motion.div className="reel__fill" style={{ scaleX: fill }} />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-12 md:gap-8">
-            {STEPS.map((step, i) => (
-              <motion.div
-                key={step.n}
-                initial={{ opacity: 0, y: 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-60px' }}
-                transition={{ duration: 0.8, delay: i * 0.1, ease: [0.16, 1, 0.3, 1] }}
-                className={`relative ${i % 2 === 1 ? 'md:mt-14' : ''}`}
-              >
-                <span className="take-chip relative md:bg-[var(--ink)]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--lime)]" /> Toma {step.n}
-                </span>
-                <div
-                  className="font-kinetic font-black leading-none mt-8 mb-5 text-[5.5rem] md:text-[7rem] text-transparent select-none"
-                  style={{ WebkitTextStroke: '1.5px rgba(211,255,60,0.55)' }}
-                  aria-hidden="true"
-                >
-                  {step.n}
-                </div>
-                <h3 className="font-kinetic font-bold uppercase text-lg tracking-tight mb-3">{step.title}</h3>
-                <p className="text-sm text-white/60 leading-relaxed max-w-xs">{step.description}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
+    <section id="metodo" className="g-section" aria-labelledby="metodo-title">
+      <div className="g-wrap">
+        <h2 id="metodo-title" className="g-title">De la propuesta al lanzamiento</h2>
+        <ol className="glass mt-8 md:mt-10 p-6 md:p-8 grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+          {STEPS.map(([title, text], i) => (
+            <li key={title}>
+              <span className="grid place-items-center w-9 h-9 rounded-full bg-[var(--lime)] text-[#0c1208] text-sm font-semibold" aria-hidden="true">{i + 1}</span>
+              <h3 className="g-sub mt-5">{title}</h3>
+              <p className="g-soft mt-2 text-[15px]">{text}</p>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );

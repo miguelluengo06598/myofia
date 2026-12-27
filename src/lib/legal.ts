@@ -22,7 +22,7 @@ export const LEGAL = {
   /** Datos de inscripción en el Registro Mercantil (solo sociedades; opcional) */
   registry: '',
   /** Fecha de la última revisión de los textos */
-  updated: '30 de septiembre de 2026',
+  updated: '27 de diciembre de 2026',
 } as const;
 
 export const isPending = (v: string) => v.startsWith('[COMPLETAR');

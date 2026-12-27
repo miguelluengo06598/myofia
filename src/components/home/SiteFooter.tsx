@@ -1,66 +1,51 @@
 import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import CookieSettingsLink from '@/components/legal/CookieSettingsLink';
 import { LEGAL_LINKS } from '@/components/legal/LegalPage';
+import { SERVICES } from '@/lib/services';
 
-/**
- * Pie de página de la web y la tienda: cierre de escena con el nombre gigante, navegación secundaria,
- * acceso de clientes y todos los enlaces legales. Va siempre en tinta, a sangre.
- */
-export default function SiteFooter({ businessName, className = '' }: { businessName: string; className?: string }) {
-  const link = 'hover:text-[var(--lime)] transition-colors';
-  const body = businessName.slice(0, -1) || businessName;
-  const last = businessName.slice(-1);
+/** Pie de la web pública: cierre, enlaces y textos legales en una tarjeta de cristal. */
+export default function SiteFooter({ businessName }: { businessName: string }) {
+  const link = 'inline-flex items-center min-h-8 text-left hover:text-[var(--lime)] transition-colors cursor-pointer';
+  const web = [
+    { href: '/#sistema', label: 'Cómo funciona' },
+    { href: '/#ejemplos', label: 'Anuncios' },
+    { href: '/#preguntas', label: 'Preguntas' },
+    { href: '/#contacto', label: 'Contacto' },
+  ];
 
   return (
-    <footer className={`home-slab ink ink-glow relative z-[2] overflow-hidden ${className}`}>
-      <div className="max-w-[1320px] mx-auto px-5 md:px-10 pt-20 md:pt-28 pb-8">
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-8 pb-14 border-b border-[var(--ink-line)]">
-          <p className="display-lg max-w-3xl">
-            ¿Hacemos <em>el tuyo?</em>
-          </p>
-          <Link href="/#contacto" className="btn-signal w-fit shrink-0">
-            Hablemos
-            <span className="btn-dot"><ArrowUpRight className="w-4 h-4" aria-hidden="true" /></span>
+    <footer className="g-wrap relative z-[2] pt-10 pb-4">
+      <div className="glass p-6 sm:p-9 lg:p-11">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6 pb-9 border-b border-[var(--glass-line)]">
+          <p className="g-title">¿Montamos tu sistema?</p>
+          <Link href="/#analisis" className="btn-main w-full sm:w-fit shrink-0">
+            Pide tu análisis gratis <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </div>
 
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr] py-12 text-sm text-white/60">
-          <div>
-            <p className="kicker mb-3">Corte final</p>
-            <p className="max-w-xs">Vídeos con IA para negocios y marcas. Guion aprobado por ti, entrega lista para publicar.</p>
-          </div>
-
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-8 py-9 text-[15px] text-[var(--soft)]">
+          <nav aria-label="Servicios">
+            <h2 className="mb-2 font-semibold text-[#ecf2e0]">Servicios</h2>
+            <ul>{SERVICES.map((s) => <li key={s.id}><Link href={`/#${s.id}`} className={link}>{s.title}</Link></li>)}</ul>
+          </nav>
           <nav aria-label="Web">
-            <h2 className="mb-4 kicker !text-white/40">Web</h2>
-            <ul className="space-y-2.5">
-              <li><Link href="/#ejemplos" className={link}>Ejemplos</Link></li>
-              <li>
-                <Link href="/auth" className={`${link} inline-flex items-center gap-1`}>
-                  Acceso clientes <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </Link>
-              </li>
-            </ul>
+            <h2 className="mb-2 font-semibold text-[#ecf2e0]">Myofia</h2>
+            <ul>{web.map((l) => <li key={l.href}><Link href={l.href} className={link}>{l.label}</Link></li>)}</ul>
           </nav>
-
           <nav aria-label="Legal">
-            <h2 className="mb-4 kicker !text-white/40">Legal</h2>
-            <ul className="space-y-2.5">
-              {LEGAL_LINKS.map((l) => (
-                <li key={l.href}><Link href={l.href} className={link}>{l.label}</Link></li>
-              ))}
-              <li><CookieSettingsLink className={`${link} cursor-pointer text-left`} /></li>
+            <h2 className="mb-2 font-semibold text-[#ecf2e0]">Legal</h2>
+            <ul>
+              {LEGAL_LINKS.map((l) => <li key={l.href}><Link href={l.href} className={link}>{l.label}</Link></li>)}
+              <li><CookieSettingsLink className={link} /></li>
             </ul>
           </nav>
         </div>
 
-        <div aria-hidden="true" className="mega-word -mx-1 mt-2 mb-4">
-          {body}<b>{last}.</b>
+        <div className="pt-6 border-t border-[var(--glass-line)] flex flex-wrap items-center justify-between gap-3 text-sm text-[var(--soft)]">
+          <p>© {new Date().getFullYear()} {businessName}. Todos los derechos reservados.</p>
+          <Link href="/auth" className={link}>Acceso equipo</Link>
         </div>
-
-        <p className="pt-6 border-t border-[var(--ink-line)] text-xs text-white/40">
-          © {new Date().getFullYear()} {businessName}. Todos los derechos reservados. Precios con IVA incluido.
-        </p>
       </div>
     </footer>
   );
