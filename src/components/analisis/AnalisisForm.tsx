@@ -38,9 +38,9 @@ const uuid = () =>
     ? crypto.randomUUID()
     : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (+c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))).toString(16));
 
-function Choice({ option, icon: Icon, selected, onPick, stacked }: { option: Option; icon?: LucideIcon; selected: boolean; onPick: () => void; stacked?: boolean }) {
+function Choice({ option, icon: Icon, selected, onPick }: { option: Option; icon?: LucideIcon; selected: boolean; onPick: () => void }) {
   return (
-    <button type="button" className={`az-opt ${stacked ? 'az-opt--stacked' : ''}`} aria-pressed={selected} onClick={onPick}>
+    <button type="button" className="az-opt" aria-pressed={selected} onClick={onPick}>
       {Icon && <Icon className="az-opt__icon" strokeWidth={1.6} aria-hidden="true" />}
       <span className="az-opt__label">{option.label}</span>
       <span className="az-opt__check" aria-hidden="true"><Check strokeWidth={3} /></span>
@@ -282,14 +282,13 @@ export default function AnalisisForm({ booking, whatsapp }: { booking: string | 
     </>
   );
 
-  const single = <K extends 'sector' | 'management' | 'ads' | 'budget' | 'timing'>(key: K, options: readonly Option[], o: { cols?: boolean; stacked?: boolean } = {}) => (
+  const single = <K extends 'sector' | 'management' | 'ads' | 'budget' | 'timing'>(key: K, options: readonly Option[], o: { cols?: boolean } = {}) => (
     <div role="group" aria-labelledby="az-title" aria-describedby="az-text" onKeyDown={moveWithArrows} className={`az-opts ${o.cols ? 'az-opts--cols' : ''}`}>
       {options.map((opt) => (
         <Choice
           key={opt.id}
           option={opt}
           icon={ICONS[key]?.[opt.id]}
-          stacked={o.stacked}
           selected={answers[key] === opt.id}
           onPick={() => update({ [key]: opt.id } as Partial<Answers>, !(key === 'sector' && opt.id === 'otro'))}
         />
@@ -325,7 +324,7 @@ export default function AnalisisForm({ booking, whatsapp }: { booking: string | 
   const screens = [
     <div key="sector">
       {heading('¿A qué se dedica tu empresa?', 'Queremos conocer un poco mejor tu negocio.')}
-      {single('sector', SECTORS, { cols: true, stacked: true })}
+      {single('sector', SECTORS, { cols: true })}
       {answers.sector === 'otro' && (
         <form onSubmit={(e) => { e.preventDefault(); advance(answers); }} className="mt-4">
           <label htmlFor="az-sector-other" className="g-label">¿Cuál es tu sector?</label>

@@ -13,6 +13,7 @@ Cuestionario de 6 pasos que guarda la solicitud en `leads` (panel → Solicitude
 | Fases de la metodología | `src/components/analisis/Method.tsx` |
 | Cifra de resultados (« < 14 € ») | `src/lib/analisis/results.ts` |
 | Vídeos del abanico | `src/lib/analisis/portfolio.ts` y `public/media` |
+| Portada: planes de ejemplo por negocio | `src/components/analisis/PlanStage.tsx` (clips mudos `public/media/<id>-clip.mp4`) |
 | Escena «De la idea a la cita» | `src/components/analisis/ProcessFilm.tsx` (animación, sin IA ni datos reales) |
 
 ## Cifra de resultados

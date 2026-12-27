@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, ChevronDown, Clapperboard, SquareKanban, Users } from 'lucide-react';
+import { ArrowRight, ChevronDown } from 'lucide-react';
 import KineticWordmark from '@/components/home/KineticWordmark';
 import CookieSettingsLink from '@/components/legal/CookieSettingsLink';
 import { LEGAL_LINKS } from '@/components/legal/LegalPage';
 import AnalisisForm from '@/components/analisis/AnalisisForm';
 import MeetingBooked from '@/components/analisis/MeetingBooked';
 import Method from '@/components/analisis/Method';
+import PlanStage from '@/components/analisis/PlanStage';
 import PreloadFonts from '@/components/analisis/PreloadFonts';
 import Results from '@/components/analisis/Results';
 import ProcessFilm from '@/components/analisis/ProcessFilm';
@@ -25,12 +26,6 @@ export const metadata: Metadata = {
   description: 'Anuncios con inteligencia artificial, captación de clientes, CRM y automatización a medida. Cuéntanos qué necesitas y pide tu análisis gratuito.',
   alternates: { canonical: '/analisis' },
 };
-
-const BENEFITS = [
-  { icon: Clapperboard, text: 'Contenido publicitario con IA.' },
-  { icon: Users, text: 'Captación y seguimiento de clientes.' },
-  { icon: SquareKanban, text: 'CRM y automatización a medida.' },
-];
 
 const FAQ = [
   ['¿El análisis es gratuito?', 'Sí. Revisamos lo que nos cuentas y te proponemos por dónde empezar. Sin tarjeta y sin compromiso.'],
@@ -56,20 +51,24 @@ export default function AnalisisPage() {
       <main id="contenido" className="relative z-[2]">
         <section aria-labelledby="hero-title">
           <div className="g-wrap az-hero">
-            <div className="az-hero__intro">
-              <MeetingBooked />
-              <p className="az-tag">MARKETING · INTELIGENCIA ARTIFICIAL · AUTOMATIZACIÓN</p>
-              <h1 id="hero-title" className="g-hero">Más clientes.<br /><span className="text-[var(--lime)]">Menos tareas manuales.</span></h1>
+            <MeetingBooked />
+            <h1 id="hero-title" className="g-hero az-hero__title">Tu plan para conseguir clientes, hecho a medida.</h1>
+            <div className="az-hero__text">
+              <p className="az-hero__lead">Estudiamos tu negocio, diseñamos la estrategia y la ponemos en marcha: campañas, vídeos, asistente de WhatsApp y CRM.</p>
+              <StartLink className="btn-main az-hero__cta">Empezar mi análisis gratuito <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" /></StartLink>
+              <p className="az-hint">Son 6 preguntas, sin compromiso.</p>
             </div>
-            <div className="az-hero__form"><p className="az-hint">Análisis gratuito · 6 preguntas · Sin compromiso</p><AnalisisForm booking={bookingUrl()} whatsapp={whatsappLink()} /></div>
-            <div className="az-hero__more">
-              <p className="g-soft text-[17px] lg:text-lg max-w-[46ch]">Ayudamos a empresas de alto valor a captar clientes, automatizar su proceso comercial y mejorar sus ventas mediante publicidad e inteligencia artificial.</p>
-              <ul className="mt-8 space-y-4">
-                {BENEFITS.map(({ icon: Icon, text }) => (
-                  <li key={text} className="flex items-center gap-3.5"><Icon className="w-5 h-5 shrink-0 text-[var(--lime)]" strokeWidth={1.6} aria-hidden="true" />{text}</li>
-                ))}
-              </ul>
+            <PlanStage />
+          </div>
+        </section>
+
+        <section className="az-ask" aria-labelledby="ask-title">
+          <div className="g-wrap az-ask__grid">
+            <div>
+              <h2 id="ask-title" className="g-title">Ahora, el tuyo.</h2>
+              <p className="g-soft mt-4 max-w-[38ch] text-[17px]">Responde a 6 preguntas. Las estudiamos y te contactamos para contarte por dónde empezar.</p>
             </div>
+            <AnalisisForm booking={bookingUrl()} whatsapp={whatsappLink()} />
           </div>
         </section>
 
