@@ -17,6 +17,7 @@ import { COUNTRIES, EMPTY_CONTACT, validateContact, type Contact, type ContactEr
 import { readAttribution, type Attribution } from '@/lib/analisis/attribution';
 import { metaConversion, track } from '@/lib/analisis/track';
 import { FORM_ID, goToForm, inView } from './goToForm';
+import { onPrefill, shareKnown } from './shared';
 
 const STORE = 'analisis';
 const PICK_MS = 300;
@@ -70,6 +71,9 @@ export default function AnalisisForm({ booking, whatsapp }: { booking: string | 
   const [done, setDone] = useState<{ name: string; recommendations: Recommendation[] } | null>(null);
   /** El paso ya estaba contestado al entrar: se ofrece «Continuar» para no obligar a volver a elegir */
   const [revisiting, setRevisiting] = useState(false);
+
+  /** Si el asistente de prueba deja un resumen, tiene que verse antes de enviarlo */
+  const [openComments, setOpenComments] = useState(false);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -134,6 +138,25 @@ export default function AnalisisForm({ booking, whatsapp }: { booking: string | 
       if (timer.current) clearTimeout(timer.current);
     };
   }, [show]);
+
+  // El asistente de prueba aprovecha el sector y la empresa, y devuelve lo que se configuró allí
+  useEffect(() => shareKnown({ sector: answers.sector, company: contact.company }), [answers.sector, contact.company]);
+  useEffect(() => onPrefill((p) => {
+    if (live.current.done || busy.current) return;
+    const current = live.current.answers;
+    const a = normalizeAnswers({ ...current, sector: current.sector ?? p.sector, services: [...current.services, ...p.services] });
+    if (!startedAt.current) startedAt.current = Date.now();
+    track('form_start', attribution.current);
+    setAnswers(a);
+    setContact((c) => ({ ...c, company: c.company || p.company, comments: c.comments || p.comments }));
+    setOpenComments(true);
+    // Añadir un servicio puede dejar pendiente un paso ya pasado (la pregunta 3 cambia)
+    const at = Math.min(Math.max(live.current.step, 1), firstPendingStep(a));
+    if (at !== live.current.step) {
+      window.history.pushState({ analisis: at, pushed: true }, '');
+      show(at, a);
+    } else { setRevisiting(isStepDone(at, a)); save(a, at); }
+  }), [show, save]);
 
   // La validación internacional pesa: se trae cuando ya se está cerca del último paso
   useEffect(() => {
@@ -393,7 +416,7 @@ export default function AnalisisForm({ booking, whatsapp }: { booking: string | 
         {field('website', 'Web o Instagram', { type: 'text', inputMode: 'url', autoComplete: 'url', autoCapitalize: 'none', spellCheck: false, placeholder: '@clinicamarea', maxLength: 300 }, true)}
       </div>
 
-      <details className="az-more">
+      <details className="az-more" open={openComments || undefined}>
         <summary>¿Quieres contarnos algo más? <ChevronDown className="w-4 h-4" aria-hidden="true" /></summary>
         <label htmlFor="az-comments" className="sr-only">Cuéntanos algo más</label>
         <textarea id="az-comments" rows={3} maxLength={2000} className="g-field resize-y" placeholder="Lo que nos ayude a entender tu empresa" value={contact.comments} onChange={(e) => setField('comments', e.target.value)} />

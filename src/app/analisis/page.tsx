@@ -4,12 +4,16 @@ import { ArrowRight, ChevronDown, Clapperboard, SquareKanban, Users } from 'luci
 import KineticWordmark from '@/components/home/KineticWordmark';
 import CookieSettingsLink from '@/components/legal/CookieSettingsLink';
 import { LEGAL_LINKS } from '@/components/legal/LegalPage';
-import AdsGallery from '@/components/analisis/AdsGallery';
 import AnalisisForm from '@/components/analisis/AnalisisForm';
+import AssistantDemo from '@/components/analisis/AssistantDemo';
 import MeetingBooked from '@/components/analisis/MeetingBooked';
+import Method from '@/components/analisis/Method';
 import PreloadFonts from '@/components/analisis/PreloadFonts';
+import Results from '@/components/analisis/Results';
 import StartLink from '@/components/analisis/StartLink';
+import VideoFan from '@/components/analisis/VideoFan';
 import { bookingUrl, whatsappLink } from '@/lib/analisis/config';
+import { PORTFOLIO } from '@/lib/analisis/portfolio';
 import { LEGAL } from '@/lib/legal';
 import './analisis.css';
 
@@ -28,12 +32,6 @@ const BENEFITS = [
   { icon: SquareKanban, text: 'CRM y automatización a medida.' },
 ];
 
-const STEPS = [
-  ['Analizamos tu empresa.', 'Partimos de tus respuestas y hablamos contigo para entender cómo trabajas.'],
-  ['Diseñamos e implantamos tu solución.', 'Apruebas la propuesta, los anuncios y los mensajes antes de que nada se active.'],
-  ['Medimos y optimizamos los resultados.', 'Revisamos qué funciona y ajustamos campañas y automatizaciones.'],
-];
-
 const FAQ = [
   ['¿El análisis es gratuito?', 'Sí. Revisamos lo que nos cuentas y te proponemos por dónde empezar. Sin tarjeta y sin compromiso.'],
   ['¿Puedo contratar únicamente un servicio?', 'Sí. Marca solo lo que necesitas y prepararemos la propuesta sobre eso.'],
@@ -41,14 +39,6 @@ const FAQ = [
   ['¿Cuánto cuesta implementar una solución?', 'Depende de las conexiones, las automatizaciones y los anuncios que necesites. La propuesta detalla el precio del montaje, la cuota mensual si la hay y los costes que van aparte.'],
   ['¿Tengo que invertir en publicidad?', 'Solo si tu propuesta incluye campañas. Esa inversión la pagas tú directamente a la plataforma publicitaria.'],
 ];
-
-const CHAT = [
-  ['bot', 'Hola, soy el asistente automático. ¿Qué tratamiento te interesa?'],
-  ['lead', 'Limpieza facial, ¿cuándo tenéis hueco?'],
-  ['bot', 'El jueves a las 10:00 o a las 17:30. ¿Cuál prefieres?'],
-];
-
-const STAGES = ['Nuevo', 'Respondido', 'Cita', 'Cliente'];
 
 export default function AnalisisPage() {
   return (
@@ -71,9 +61,9 @@ export default function AnalisisPage() {
               <p className="az-tag">MARKETING · INTELIGENCIA ARTIFICIAL · AUTOMATIZACIÓN</p>
               <h1 id="hero-title" className="g-hero">Más clientes.<br /><span className="text-[var(--lime)]">Menos tareas manuales.</span></h1>
             </div>
-            <div className="az-hero__form"><AnalisisForm booking={bookingUrl()} whatsapp={whatsappLink()} /></div>
+            <div className="az-hero__form"><p className="az-hint">Análisis gratuito · 6 preguntas · Sin compromiso</p><AnalisisForm booking={bookingUrl()} whatsapp={whatsappLink()} /></div>
             <div className="az-hero__more">
-              <p className="g-soft text-[17px] lg:text-lg max-w-[46ch]">Creamos anuncios con inteligencia artificial, captamos clientes y automatizamos tu proceso comercial con una solución diseñada para tu empresa.</p>
+              <p className="g-soft text-[17px] lg:text-lg max-w-[46ch]">Ayudamos a empresas de alto valor a captar clientes, automatizar su proceso comercial y mejorar sus ventas mediante publicidad e inteligencia artificial.</p>
               <ul className="mt-8 space-y-4">
                 {BENEFITS.map(({ icon: Icon, text }) => (
                   <li key={text} className="flex items-center gap-3.5"><Icon className="w-5 h-5 shrink-0 text-[var(--lime)]" strokeWidth={1.6} aria-hidden="true" />{text}</li>
@@ -83,59 +73,32 @@ export default function AnalisisPage() {
           </div>
         </section>
 
-        <section className="g-section" aria-labelledby="servicios-title">
-          <div className="g-wrap">
-            <h2 id="servicios-title" className="g-title max-w-[18ch]">Qué podemos hacer por tu empresa</h2>
-            <ol className="mt-10 md:mt-14">
-              <li className="az-row">
-                <span className="az-num" aria-hidden="true">01</span>
-                <div><h3>Contenido y publicidad con IA</h3><p>Vídeos y anuncios verticales pensados para tu campaña. Tú apruebas el guion y la pieza final.</p></div>
-                <div className="az-demo az-demo--ad">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/media/clinica.webp" alt="" width={540} height={960} loading="lazy" decoding="async" />
-                  <div><p className="text-sm text-[var(--soft)]">Anuncio de ejemplo</p><p className="mt-1.5 text-lg font-semibold leading-snug">Reserva tu primera limpieza facial</p><span className="az-pill">Escribir por WhatsApp</span></div>
-                </div>
-              </li>
-              <li className="az-row">
-                <span className="az-num" aria-hidden="true">02</span>
-                <div><h3>Captación de clientes</h3><p>Quien se interesa recibe respuesta y seguimiento. Cuando hace falta una persona, avisamos a tu equipo.</p></div>
-                <ul className="az-demo space-y-2.5" aria-label="Conversación de ejemplo">
-                  {CHAT.map(([from, text]) => (
-                    <li key={text} className={`az-msg ${from === 'lead' ? 'az-msg--lead' : ''}`}><span className="sr-only">{from === 'bot' ? 'Asistente: ' : 'Cliente: '}</span>{text}</li>
-                  ))}
-                </ul>
-              </li>
-              <li className="az-row">
-                <span className="az-num" aria-hidden="true">03</span>
-                <div><h3>CRM y automatización</h3><p>Contactos, conversaciones y próximos pasos en un solo sitio, con las fases de tu negocio.</p></div>
-                <div className="az-demo">
-                  <p className="font-semibold">Laura <span className="font-normal text-[var(--soft)]">· contacto de ejemplo</span></p>
-                  <p className="mt-0.5 text-sm text-[var(--soft)]">Limpieza facial, jueves a las 17:30</p>
-                  <ol className="az-stages" aria-label="Fases del contacto">{STAGES.map((s, i) => <li key={s} data-done={i <= 2} aria-current={i === 2 ? 'step' : undefined}>{s}</li>)}</ol>
-                  <p className="mt-4 text-sm text-[var(--soft)]">Siguiente paso: recordatorio el miércoles</p>
-                </div>
-              </li>
-            </ol>
-          </div>
-        </section>
-
-        <section className="g-section" aria-labelledby="anuncios-title">
-          <div className="g-wrap">
-            <h2 id="anuncios-title" className="g-title">Nuestros anuncios</h2>
-            <p className="g-soft mt-3 max-w-[52ch]">Piezas creadas con inteligencia artificial. Activa el sonido para oírlas.</p>
-          </div>
-          <div className="g-wrap mt-8 md:mt-10"><AdsGallery /></div>
-        </section>
+        <Results />
 
         <section className="g-section" aria-labelledby="proceso-title">
-          <div className="g-wrap">
-            <h2 id="proceso-title" className="g-title">Cómo trabajamos</h2>
-            <ol className="az-steps">
-              {STEPS.map(([title, text], i) => (
-                <li key={title}><span className="az-num" aria-hidden="true">{i + 1}</span><h3>{title}</h3><p>{text}</p></li>
-              ))}
-            </ol>
+          <div className="g-wrap az-method-wrap">
+            <div className="az-method-head">
+              <h2 id="proceso-title" className="g-title">Así hacemos crecer tu negocio.</h2>
+              <p className="g-soft mt-4 max-w-[46ch] text-[17px]">Desde el primer anuncio hasta el seguimiento de cada oportunidad comercial.</p>
+            </div>
+            <Method />
           </div>
+        </section>
+
+        <section className="g-section" aria-labelledby="demo-title">
+          <div className="g-wrap">
+            <h2 id="demo-title" className="g-title max-w-[22ch]">Prueba tu propio asistente de inteligencia artificial.</h2>
+            <p className="g-soft mt-4 max-w-[52ch] text-[17px]">Configúralo en unos segundos y descubre cómo atendería a tus clientes.</p>
+            <AssistantDemo />
+          </div>
+        </section>
+
+        <section className="g-section az-ads-section" aria-labelledby="anuncios-title">
+          <div className="g-wrap text-center">
+            <h2 id="anuncios-title" className="g-title">Creatividad que capta la atención.</h2>
+            <p className="g-soft mt-4 mx-auto max-w-[46ch] text-[17px]">Descubre algunos de nuestros anuncios creados con inteligencia artificial.</p>
+          </div>
+          <VideoFan videos={PORTFOLIO} />
         </section>
 
         <section className="g-section" aria-labelledby="faq-title">

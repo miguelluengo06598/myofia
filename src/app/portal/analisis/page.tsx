@@ -8,6 +8,7 @@ import { leadScore } from '@/components/portal/LeadAnalysis';
 import { EmptyState, Page, Panel, Skeleton } from '@/components/portal/ui';
 import { LEAD_SOURCE } from '@/lib/analisis/questions';
 import { priorityOf } from '@/lib/analisis/scoring';
+import DemoSwitch from '@/components/portal/DemoSwitch';
 import type { FunnelSummary } from '@/lib/analisis/funnel';
 
 const RANGES = [7, 30, 90];
@@ -101,6 +102,8 @@ export default function AnalisisStatsPage() {
           </Panel>
         </>
       )}
+      {s && (s.videos > 0 || s.demos > 0) && <p className="text-sm text-white/70">{s.videos} visitas abren algún vídeo · {s.demos} prueban el asistente · {s.demoCtas} lo piden para su empresa</p>}
+      <DemoSwitch />
       <p className="text-[13px] text-white/70 max-w-2xl">Son recuentos anónimos por día. No se guarda quién es cada visita ni lo que contesta si no llega a enviar el formulario.</p>
     </Page>
   );

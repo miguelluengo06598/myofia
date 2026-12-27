@@ -56,6 +56,11 @@ export default function PrivacidadPage() {
             <td>Interés legítimo (art. 6.1.f) para las estadísticas anónimas; tu consentimiento (art. 6.1.a) para la publicidad, que puedes retirar en cualquier momento</td>
           </tr>
           <tr>
+            <td>Ofrecerte la demostración del asistente de inteligencia artificial y evitar que se abuse de ella</td>
+            <td>Lo que escribes en la demostración (mensajes y configuración) y un código cifrado de tu IP y tu navegador, que no permite saber cuáles son. No escribas datos personales en ella.</td>
+            <td>Prestarte la demostración que pides (art. 6.1.b) e interés legítimo en limitar su uso (art. 6.1.f)</td>
+          </tr>
+          <tr>
             <td>Seguridad de la web y prevención del fraude</td>
             <td>Dirección IP, tipo de dispositivo y registros técnicos. Si detectamos intentos de acceso no autorizado o ataques, guardamos la IP y bloqueamos el acceso desde ella.</td>
             <td>Interés legítimo (art. 6.1.f)</td>
@@ -71,6 +76,8 @@ export default function PrivacidadPage() {
       <p>Solo compartimos datos con los proveedores necesarios para prestarte el servicio, con los que tenemos un contrato de encargado del tratamiento:</p>
       <ul>
         <li><strong>Supabase</strong> y el proveedor de alojamiento de la Web (p. ej. Vercel) — almacenamiento de datos, hospedaje y estadísticas anónimas de visitas.</li>
+        <li><strong>Anthropic</strong> — genera las respuestas de la demostración del asistente de inteligencia artificial, solo si la usas.</li>
+        <li><strong>Cloudflare</strong> (Turnstile) — comprueba que quien usa esa demostración es una persona.</li>
         <li>Proveedor de correo electrónico transaccional — envío de avisos, facturas e invitaciones.</li>
         <li>Herramientas de comunicación que utilices para hablar con nosotros (WhatsApp, Telegram, videollamadas), bajo sus propias políticas.</li>
         <li>Asesoría fiscal y contable, y las Administraciones públicas cuando la ley lo exija.</li>
@@ -89,6 +96,7 @@ export default function PrivacidadPage() {
         <li>Solicitudes que no acaban en contratación: hasta 24 meses desde el último contacto, salvo que pidas antes su supresión.</li>
         <li>Datos de contratación y facturas: el tiempo que exija la normativa mercantil y tributaria (generalmente entre 4 y 6 años).</li>
         <li>Datos del servicio: mientras lo tengas contratado, y después, bloqueados durante los plazos de prescripción de posibles responsabilidades.</li>
+        <li>Demostración del asistente: los mensajes se borran a partir de una hora, y los códigos que limitan su uso, a partir de dos días, cuando se abre la siguiente demostración.</li>
         <li>Consentimiento de cookies: 6 meses.</li>
       </ul>
 

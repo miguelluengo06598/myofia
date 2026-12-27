@@ -1,5 +1,5 @@
 export const FORM_ID = 'cuestionario';
-const HEADER = 80;
+const HEADER = 72;
 
 export const inView = (el: HTMLElement) => {
   const top = el.getBoundingClientRect().top;
