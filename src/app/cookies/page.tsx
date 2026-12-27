@@ -38,12 +38,6 @@ export default function CookiesPage() {
             <td>Sesión / hasta cerrar sesión</td>
           </tr>
           <tr>
-            <td><code>myofia_demo</code></td>
-            <td>Técnica (propia)</td>
-            <td>Mantener tu demostración del asistente de inteligencia artificial y limitarla a una al día. Solo se guarda si la usas.</td>
-            <td>24 horas</td>
-          </tr>
-          <tr>
             <td><code>myofia_pp_propuesta</code></td>
             <td>Técnica (propia)</td>
             <td>Recordar que has introducido la clave de una propuesta privada, para no pedírtela en cada visita.</td>

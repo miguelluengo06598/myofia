@@ -7,6 +7,8 @@ import { toE164 } from '../phone';
 import { normalizeAttribution, readAttribution } from '../attribution';
 import { summarizeFunnel } from '../funnel';
 import { bookingUrl, whatsappLink } from '../config';
+import { publishableMetric, RESULT_METRIC } from '../results';
+import { fanOffset } from '../portfolio';
 
 const full: Answers = { sector: 'salud', sectorOther: '', services: ['clientes', 'whatsapp', 'crm'], management: 'excel', ads: null, budget: 'gt5000', timing: 'ya' };
 
@@ -112,5 +114,19 @@ describe('botones opcionales', () => {
     expect(bookingUrl('https://cal.com/x')).toBe('https://cal.com/x');
     expect(whatsappLink('')).toBeNull();
     expect(whatsappLink('600 000 000')).toContain('https://wa.me/34600000000?text=');
+  });
+});
+
+describe('métrica y abanico', () => {
+  it('la cifra no se publica sin verificar ni sin contexto', () => {
+    expect(publishableMetric()).toBeNull();
+    expect(publishableMetric({ ...RESULT_METRIC, verified: true })).toBeNull();
+    const full = { ...RESULT_METRIC, verified: true, sector: 'a', period: 'b', leadDefinition: 'c', context: 'd' };
+    expect(publishableMetric(full)).toEqual(full);
+  });
+  it('reparte las cartas a los lados con cualquier número', () => {
+    expect([0, 1, 2, 3, 4].map((i) => fanOffset(i, 2, 5))).toEqual([-2, -1, 0, 1, 2]);
+    expect([0, 1, 2, 3, 4, 5].map((i) => fanOffset(i, 5, 6))).toEqual([1, 2, 3, -2, -1, 0]);
+    expect([0, 1, 2].map((i) => fanOffset(i, 1, 3))).toEqual([-1, 0, 1]);
   });
 });

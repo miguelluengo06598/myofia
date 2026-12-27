@@ -5,11 +5,11 @@ import KineticWordmark from '@/components/home/KineticWordmark';
 import CookieSettingsLink from '@/components/legal/CookieSettingsLink';
 import { LEGAL_LINKS } from '@/components/legal/LegalPage';
 import AnalisisForm from '@/components/analisis/AnalisisForm';
-import AssistantDemo from '@/components/analisis/AssistantDemo';
 import MeetingBooked from '@/components/analisis/MeetingBooked';
 import Method from '@/components/analisis/Method';
 import PreloadFonts from '@/components/analisis/PreloadFonts';
 import Results from '@/components/analisis/Results';
+import ProcessFilm from '@/components/analisis/ProcessFilm';
 import StartLink from '@/components/analisis/StartLink';
 import VideoFan from '@/components/analisis/VideoFan';
 import { bookingUrl, whatsappLink } from '@/lib/analisis/config';
@@ -87,9 +87,9 @@ export default function AnalisisPage() {
 
         <section className="g-section" aria-labelledby="demo-title">
           <div className="g-wrap">
-            <h2 id="demo-title" className="g-title max-w-[22ch]">Prueba tu propio asistente de inteligencia artificial.</h2>
-            <p className="g-soft mt-4 max-w-[52ch] text-[17px]">Configúralo en unos segundos y descubre cómo atendería a tus clientes.</p>
-            <AssistantDemo />
+            <h2 id="demo-title" className="g-title text-center">De la idea a la cita, sin perseguir a nadie.</h2>
+            <p className="g-soft mt-4 mx-auto max-w-[48ch] text-center text-[17px]">Nosotros preparamos la campaña. Tu sistema atiende a quien llega, también un martes por la noche.</p>
+            <ProcessFilm />
           </div>
         </section>
 

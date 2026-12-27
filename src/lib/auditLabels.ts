@@ -13,8 +13,6 @@ export const AUDIT_LABEL = {
   lead_updated: 'Cambió el estado de una solicitud',
   lead_scored: 'Cambió la puntuación de una solicitud',
   scoring_changed: 'Cambió las reglas de puntuación',
-  demo_on: 'Encendió el asistente IA de la landing',
-  demo_off: 'Apagó el asistente IA de la landing',
   lead_deleted: 'Eliminó una solicitud',
   video_deleted: 'Eliminó un vídeo',
   avatar_deleted: 'Eliminó un avatar',
