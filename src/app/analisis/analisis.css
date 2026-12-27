@@ -117,7 +117,7 @@
 .az-ad__controls button:hover { background: rgba(12, 18, 8, 0.92); }
 .az-ad__controls button[aria-pressed='true'] { background: var(--lime); border-color: var(--lime); color: #0c1208; }
 .az-ad__controls svg { width: 18px; height: 18px; }
-@media (min-width: 900px) { .az-ads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 0; padding: 0; overflow: visible; } }
+@media (min-width: 900px) { .az-ads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 24px; margin: 0; padding: 0; overflow: visible; } }
 
 .az-steps { display: grid; gap: 28px; margin-top: 40px; }
 .az-steps li { padding-top: 20px; border-top: 1px solid var(--glass-line); }

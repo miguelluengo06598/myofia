@@ -8,6 +8,9 @@ const ADS = [
   { id: 'restaurante', label: 'Restaurante' },
   { id: 'clinica', label: 'Clínica estética' },
   { id: 'ecommerce', label: 'Tienda online' },
+  { id: 'caducado', label: 'Formación · Plano roto' },
+  { id: 'podcast', label: 'Formación · Pódcast' },
+  { id: 'experiencia', label: 'Formación · Experiencia' },
 ];
 
 function Ad({ id, label, sound, onSound }: { id: string; label: string; sound: boolean; onSound: (on: boolean) => void }) {
