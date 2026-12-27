@@ -11,6 +11,8 @@ export const AUDIT_LABEL = {
   smtp_saved: 'Cambió el correo de avisos',
   smtp_disabled: 'Desactivó el correo de avisos',
   lead_updated: 'Cambió el estado de una solicitud',
+  lead_scored: 'Cambió la puntuación de una solicitud',
+  scoring_changed: 'Cambió las reglas de puntuación',
   lead_deleted: 'Eliminó una solicitud',
   video_deleted: 'Eliminó un vídeo',
   avatar_deleted: 'Eliminó un avatar',

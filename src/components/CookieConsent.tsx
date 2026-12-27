@@ -45,6 +45,8 @@ export default function CookieConsent() {
 
   if (!open || NO_BANNER.some((p) => pathname.startsWith(p))) return null;
 
+  // En /analisis el cuestionario ocupa la derecha (o toda la pantalla del móvil): el aviso va a la izquierda y es más breve
+  const compact = pathname.startsWith('/analisis') && !custom;
   const btn = 'px-4 py-2.5 rounded-full border border-[#16210e]/30 text-sm font-medium text-[#16210e] hover:bg-[#16210e]/5 transition-colors cursor-pointer';
 
   return (
@@ -52,13 +54,14 @@ export default function CookieConsent() {
       role="dialog"
       aria-modal="false"
       aria-labelledby="cookie-title"
-      className="fixed inset-x-3 bottom-3 md:left-auto md:right-4 md:bottom-4 md:max-w-md z-[200] rounded-2xl border border-[#16210e]/20 bg-[#ffffff] p-5 shadow-2xl text-[#16210e] [color-scheme:light]"
+      className={`fixed inset-x-3 bottom-3 md:bottom-4 md:max-w-md z-[200] rounded-2xl border border-[#16210e]/20 bg-[#ffffff] shadow-2xl text-[#16210e] [color-scheme:light] ${pathname.startsWith('/analisis') ? 'md:left-4 md:right-auto' : 'md:left-auto md:right-4'} ${compact ? 'p-4' : 'p-5'}`}
     >
       <h2 id="cookie-title" className="text-sm font-semibold mb-1.5">Tu privacidad</h2>
       <p className="text-xs text-[#16210e]/70 leading-relaxed">
-        Usamos cookies técnicas imprescindibles para que la web funcione. Con tu permiso, también cookies de análisis y de publicidad.
-        Puedes aceptarlas, rechazarlas o elegir, y cambiarlo cuando quieras. Más información en la{' '}
-        <Link href="/cookies" className="underline underline-offset-2 hover:text-[#16210e]">política de cookies</Link>.
+        {compact
+          ? 'Usamos cookies técnicas y, solo si lo permites, de análisis y publicidad. '
+          : 'Usamos cookies técnicas imprescindibles para que la web funcione. Con tu permiso, también cookies de análisis y de publicidad. Puedes aceptarlas, rechazarlas o elegir, y cambiarlo cuando quieras. Más información en la '}
+        <Link href="/cookies" className="underline underline-offset-2 hover:text-[#16210e]">{compact ? 'Política de cookies' : 'política de cookies'}</Link>.
       </p>
 
       {custom && (
@@ -78,14 +81,14 @@ export default function CookieConsent() {
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className={compact ? 'mt-3 grid grid-cols-3 gap-1.5 [&>button]:px-1!' : 'mt-4 flex flex-wrap gap-2'}>
         {custom ? (
           <button type="button" className={btn} onClick={() => choose(analytics, marketing)}>Guardar selección</button>
         ) : (
           <button type="button" className={btn} onClick={() => setCustom(true)}>Configurar</button>
         )}
         <button type="button" className={btn} onClick={() => choose(false, false)}>Rechazar</button>
-        <button type="button" className={btn} onClick={() => choose(true, true)}>Aceptar todas</button>
+        <button type="button" className={btn} onClick={() => choose(true, true)}>{compact ? 'Aceptar' : 'Aceptar todas'}</button>
       </div>
     </div>
   );

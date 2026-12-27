@@ -1,4 +1,4 @@
-import { Clapperboard, Inbox, KanbanSquare, LayoutDashboard, LockKeyhole, Settings, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { ChartNoAxesColumn, Clapperboard, Inbox, KanbanSquare, LayoutDashboard, LockKeyhole, Settings, ShieldCheck, type LucideIcon } from 'lucide-react';
 
 export interface NavItem {
   label: string;
@@ -16,6 +16,7 @@ export const NAV: { label?: string; items: NavItem[] }[] = [
     label: 'Captar clientes',
     items: [
       { label: 'Solicitudes', href: '/portal/leads', icon: Inbox, badge: 'leads' },
+      { label: 'Landing de análisis', href: '/portal/analisis', icon: ChartNoAxesColumn },
       { label: 'Propuesta', href: '/portal/propuestas', icon: LockKeyhole },
       { label: 'Demo del CRM', href: '/portal/crm', icon: KanbanSquare },
     ],

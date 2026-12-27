@@ -27,8 +27,18 @@ export default function PrivacidadPage() {
         <tbody>
           <tr>
             <td>Atender las solicitudes que nos envías desde el formulario</td>
-            <td>Nombre, email, teléfono, empresa, sector, web o redes, objetivo, inversión en anuncios, cómo gestionas tus contactos y mensaje</td>
+            <td>Nombre, email, teléfono, empresa, sector, web o redes, objetivo, presupuesto, servicios que te interesan, cuándo quieres empezar, cómo gestionas tus contactos, publicidad que haces, comentarios y la campaña o página desde la que llegaste</td>
             <td>Medidas precontractuales a petición tuya (art. 6.1.b RGPD)</td>
+          </tr>
+          <tr>
+            <td>Ordenar las solicitudes por prioridad, para que nuestro equipo decida cuáles atender antes. Es una puntuación orientativa que revisa una persona y no descarta a nadie.</td>
+            <td>Presupuesto, plazo y servicios que nos indicas</td>
+            <td>Interés legítimo en organizar nuestra atención comercial (art. 6.1.f). Puedes oponerte escribiéndonos.</td>
+          </tr>
+          <tr>
+            <td>Enviarte novedades y ofertas por correo o WhatsApp</td>
+            <td>Nombre, email y teléfono</td>
+            <td>Tu consentimiento (art. 6.1.a), que es opcional y puedes retirar cuando quieras</td>
           </tr>
           <tr>
             <td>Gestionar la contratación y la facturación</td>
@@ -42,7 +52,7 @@ export default function PrivacidadPage() {
           </tr>
           <tr>
             <td>Medir el rendimiento de la web y de nuestros anuncios</td>
-            <td>Estadísticas anónimas y agregadas de visitas (sin cookies) e identificadores de publicidad (solo si aceptas esas cookies)</td>
+            <td>Estadísticas anónimas y agregadas de visitas y de los pasos completados en los formularios (sin cookies) e identificadores de publicidad (solo si aceptas esas cookies)</td>
             <td>Interés legítimo (art. 6.1.f) para las estadísticas anónimas; tu consentimiento (art. 6.1.a) para la publicidad, que puedes retirar en cualquier momento</td>
           </tr>
           <tr>

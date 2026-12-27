@@ -1,6 +1,9 @@
 'use client';
 
 import { createContext, useContext } from 'react';
+import type { Answers } from '@/lib/analisis/questions';
+import type { Recommendation } from '@/lib/analisis/recommendations';
+import type { ScoreDetail } from '@/lib/analisis/scoring';
 
 export interface Lead {
   id: string;
@@ -13,6 +16,15 @@ export interface Lead {
   source: string;
   notes: string | null;
   created_at: string;
+  /** Solo en las solicitudes de /analisis */
+  website?: string | null;
+  questionnaire?: { version: string; answers: Answers; comments: string | null; recommendations: Recommendation[]; seconds: number } | null;
+  attribution?: Record<string, string> | null;
+  consents?: { commercial?: { granted: boolean; at: string } } | null;
+  score?: number | null;
+  score_detail?: ScoreDetail | null;
+  /** Puntuación corregida por el equipo: manda sobre `score` */
+  score_manual?: number | null;
 }
 
 interface LeadsContextValue {

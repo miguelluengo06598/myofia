@@ -21,6 +21,7 @@ import { useLeadsContext } from './context';
 import type { Lead } from './context';
 import { cn } from '@/lib/utils';
 import LeadDetailModal from '@/components/portal/LeadDetailModal';
+import { PriorityTag } from '@/components/portal/LeadAnalysis';
 import { statusMeta, timeAgo, whatsappUrl } from '@/components/portal/leadMeta';
 import { EmptyState, Page, Skeleton } from '@/components/portal/ui';
 import { exportLeadsCsv } from '@/lib/leadsCsv';
@@ -183,6 +184,7 @@ export default function LeadsPage() {
                       {meta.label}
                     </span>
                   )}
+                  <PriorityTag lead={lead} />
                 </div>
                 <div className="flex items-center gap-x-3 gap-y-0.5 text-sm text-white/70 mt-1 flex-wrap">
                   {lead.phone && <span className="flex items-center gap-1"><Phone className="w-3 h-3 shrink-0" />{lead.phone}</span>}
@@ -193,7 +195,7 @@ export default function LeadsPage() {
               <span className="text-[13px] text-white/70 shrink-0 pt-0.5">{timeAgo(lead.created_at)}</span>
             </div>
 
-            {!compact && lead.message && <p className="text-sm text-white/70 line-clamp-1 mt-2">{lead.message}</p>}
+            {!compact && lead.message && <p className="text-sm text-white/70 line-clamp-1 mt-2">{lead.questionnaire ? lead.message.split('\n').slice(1).join(' · ') : lead.message}</p>}
           </button>
 
           {!compact && (lead.phone || lead.email || (step?.next)) && (
@@ -241,7 +243,7 @@ export default function LeadsPage() {
   };
 
   return (
-    <Page title="Solicitudes" subtitle="Lo que llega desde el formulario de la web" actions={actions}>
+    <Page title="Solicitudes" subtitle="Lo que llega desde los formularios de la web" actions={actions}>
       {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
 
       {/* Barra de filtros */}

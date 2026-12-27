@@ -6,7 +6,7 @@ import { audit } from '@/lib/audit';
 
 const VALID_STATUSES = ['new', 'contacted', 'won', 'lost'];
 
-// PATCH /api/leads/[id] { status?, notes? }
+// PATCH /api/leads/[id] { status?, notes?, score_manual? }  (score_manual null = volver a la puntuación automática)
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isValidUUID(id)) return NextResponse.json({ error: 'Solicitud no válida' }, { status: 400 });
@@ -23,6 +23,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
   if (body.notes !== undefined) updates.notes = body.notes ? sanitizeString(body.notes, 4000) : null;
 
+  if (body.score_manual !== undefined) {
+    const v = body.score_manual;
+    if (v !== null && !(Number.isInteger(v) && v >= 0 && v <= 100)) return NextResponse.json({ error: 'La puntuación va de 0 a 100' }, { status: 400 });
+    updates.score_manual = v;
+  }
+
   const { data, error } = await supabaseAdmin.from('leads').update(updates).eq('id', id).eq('owner_id', auth.ownerId).select('*').maybeSingle();
   if (error) {
     console.error('Lead update error:', error);
@@ -30,6 +36,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
   if (!data) return NextResponse.json({ error: 'No encontrada' }, { status: 404 });
   if (body.status !== undefined) await audit(req, auth, 'lead_updated');
+  if (body.score_manual !== undefined) await audit(req, auth, 'lead_scored', body.score_manual === null ? 'automática' : `${body.score_manual}/100`);
   return NextResponse.json({ lead: data });
 }
 

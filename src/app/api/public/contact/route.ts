@@ -3,9 +3,7 @@ import { getSiteOwnerId } from '@/lib/agencyAccess';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { checkRateLimit, isValidEmail, sanitizeString } from '@/lib/validation';
-import { resolveLeadMailer, sendLeadMail } from '@/lib/leadMailer';
-import { leadAlertText, sendTelegram } from '@/lib/telegram';
-import { leadEmail } from '@/lib/emailTemplates';
+import { notifyNewLead } from '@/lib/leadNotify';
 
 const PHONE_RE = /^[+()\d\s.-]{6,25}$/;
 
@@ -78,28 +76,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'No se pudo enviar. Inténtalo de nuevo.' }, { status: 500 });
     }
 
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || new URL(req.url).origin;
-    const panelUrl = `${siteUrl}/portal/leads${lead?.id ? `?open=${lead.id}` : ''}`;
-
-    await sendTelegram(
-      leadAlertText({ id: lead?.id, name, email, phone: phone || null, company: company || null, message }),
-      { label: 'Abrir en el panel', url: panelUrl }
-    );
-
-    const mailer = await resolveLeadMailer(supabaseAdmin, owner.id).catch(() => null);
-    if (mailer) {
-      try {
-        const mail = leadEmail(
-          { name, email, phone: phone || null, company: company || null, message },
-          { brand: owner.business_name || undefined, panelUrl }
-        );
-        await sendLeadMail(mailer, { ...mail, replyTo: email, idempotencyKey: lead?.id ? `lead-${lead.id}` : undefined });
-      } catch (emailError) {
-        console.error('Contact form: lead saved but email notification failed:', emailError);
-      }
-    } else {
-      console.warn('Contact form: no email configured (RESEND_API_KEY, Ajustes → Email, or SMTP_* env vars) — lead saved, no email sent.');
-    }
+    await notifyNewLead(owner, { id: lead?.id, name, email, phone: phone || null, company: company || null, message }, req.url);
 
     return NextResponse.json({ success: true, id: lead?.id });
   } catch (error: any) {

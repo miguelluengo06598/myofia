@@ -6,6 +6,7 @@ import { whatsappDigits } from '@/lib/contact';
 import type { Lead } from '@/app/portal/leads/context';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { statusMeta, statusOptions, timeAgo } from '@/components/portal/leadMeta';
+import LeadAnalysis, { PriorityTag } from '@/components/portal/LeadAnalysis';
 import { cn } from '@/lib/utils';
 
 interface LeadDetailModalProps {
@@ -105,6 +106,7 @@ export default function LeadDetailModal({ lead, onClose, accessToken, onChange, 
                   <span className={cn('w-1.5 h-1.5 rounded-full', meta.dotColor)} />
                   {meta.label}
                 </span>
+                <PriorityTag lead={lead} />
                 <span className="text-xs text-white/70">{timeAgo(lead.created_at)}</span>
               </div>
             </div>
@@ -130,10 +132,14 @@ export default function LeadDetailModal({ lead, onClose, accessToken, onChange, 
             {lead.phone && <div className="rounded-xl border border-white/10 p-3"><dt className="text-[13px] text-white/70">Teléfono</dt><dd>{lead.phone}</dd></div>}
           </dl>
 
-          <section>
-            <div className="pn-title mb-2">Mensaje</div>
-            <p className="text-sm text-white/80 whitespace-pre-wrap rounded-2xl border border-white/10 bg-white/[0.03] p-4">{lead.message}</p>
-          </section>
+          {lead.questionnaire ? (
+            <LeadAnalysis lead={lead} canEdit={canEdit} saving={saving} onSave={updateLead} />
+          ) : (
+            <section>
+              <div className="pn-title mb-2">Mensaje</div>
+              <p className="text-sm text-white/80 whitespace-pre-wrap rounded-2xl border border-white/10 bg-white/[0.03] p-4">{lead.message}</p>
+            </section>
+          )}
 
           <section>
             <div className="pn-title mb-2">Estado</div>

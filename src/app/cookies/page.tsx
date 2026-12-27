@@ -44,6 +44,12 @@ export default function CookiesPage() {
             <td>14 días</td>
           </tr>
           <tr>
+            <td><code>analisis</code>, <code>analisis_reunion</code> (sessionStorage)</td>
+            <td>Técnica (propia)</td>
+            <td>Conservar lo que has contestado en el cuestionario de análisis mientras lo rellenas y la campaña desde la que llegaste. No incluye tu nombre ni tus datos de contacto.</td>
+            <td>Hasta que lo envías o cierras la pestaña</td>
+          </tr>
+          <tr>
             <td>Vercel Web Analytics</td>
             <td>Estadística (sin cookies)</td>
             <td>Cuenta visitas y páginas vistas de forma anónima y agregada. No usa cookies ni te identifica, y no mide el panel de administración.</td>
