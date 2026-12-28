@@ -86,7 +86,7 @@ function loginPage(error: string) {
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0c1208">
 <title>Propuesta privada · Myofia</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Unbounded:wght@700;800;900&display=swap" rel="stylesheet">

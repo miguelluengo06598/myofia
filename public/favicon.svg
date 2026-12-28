@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" rx="112" fill="#05080b"/>
-  <text x="256" y="372" text-anchor="middle" font-family="'Arial Black', Arial, Helvetica, sans-serif" font-weight="900" font-size="360" fill="#c8ff3e">m</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="myofia"><rect width="100%" height="100%" rx="112" fill="#0c1208"/><g transform="translate(19.60 340.65) scale(0.28550)"><path fill="#d3ff3c" d="M21 -575H275L315 -330V0H61V-369ZM504 -593Q585 -593 642 -559.5Q699 -526 729 -465.5Q759 -405 759 -324V0H505V-288Q505 -336 481.5 -362Q458 -388 414 -388Q383 -388 360.5 -374.5Q338 -361 326.5 -335.5Q315 -310 315 -274L240 -312Q254 -406 292.5 -468.5Q331 -531 386 -562Q441 -593 504 -593ZM947 -593Q1028 -593 1085.5 -559.5Q1143 -526 1173 -465.5Q1203 -405 1203 -324V0H949V-288Q949 -336 925.5 -362Q902 -388 858 -388Q827 -388 804.5 -374.5Q782 -361 770.5 -335.5Q759 -310 759 -274L684 -312Q698 -406 736 -468.5Q774 -531 829 -562Q884 -593 947 -593Z"/><circle cx="1495.0" cy="-375.0" r="140" fill="#ff3b30"/></g></svg>
