@@ -5,6 +5,7 @@ import type { Lead } from '@/app/portal/leads/context';
 import { answerRows } from '@/lib/analisis/questions';
 import { parseWebsite } from '@/lib/analisis/contactFields';
 import { PRIORITY_LABEL, priorityOf } from '@/lib/analisis/scoring';
+import { reportRows } from '@/lib/demo/report';
 import { cn } from '@/lib/utils';
 
 /** Puntuación vigente: la corregida por el equipo manda sobre la automática. */
@@ -17,6 +18,10 @@ export function PriorityTag({ lead }: { lead: Lead }) {
   if (score === null) return null;
   const p = priorityOf(score, lead.score_detail?.levels);
   return <span className={cn('pn-tag shrink-0', TONE[p])}>{PRIORITY_LABEL[p]}<span className="tabular-nums opacity-80">{score}</span></span>;
+}
+
+export function DemoTag({ lead }: { lead: Lead }) {
+  return lead.questionnaire?.demo ? <span className="pn-tag shrink-0 border border-[var(--signal)]/50 text-[var(--signal)]">Ha probado la demo</span> : null;
 }
 
 const ORIGIN: Record<string, string> = { utm_campaign: 'Campaña', utm_source: 'Fuente', utm_medium: 'Medio', utm_content: 'Anuncio', utm_term: 'Término', referrer: 'Llegó desde' };
@@ -48,6 +53,13 @@ export default function LeadAnalysis({ lead, canEdit, saving, onSave }: { lead: 
 
   return (
     <>
+      {q.demo && (
+        <section>
+          <h3 className="pn-title mb-2">Lo que ha probado en la demo</h3>
+          <Rows rows={reportRows(q.demo)} />
+          <p className="mt-2 text-[13px] text-white/70">El contacto y la cita de la demo son ficticios. No se guarda lo que escribió al asistente.</p>
+        </section>
+      )}
       <section>
         <h3 className="pn-title mb-2">Respuestas</h3>
         <Rows rows={[
@@ -97,7 +109,7 @@ export default function LeadAnalysis({ lead, canEdit, saving, onSave }: { lead: 
       <section>
         <h3 className="pn-title mb-2">Origen y permisos</h3>
         <Rows rows={[
-          { label: 'Formulario', value: 'Landing de análisis (/analisis)' },
+          { label: 'Formulario', value: q.demo ? 'Demo interactiva (/demo)' : 'Landing de análisis (/analisis)' },
           ...origin,
           { label: 'Comunicaciones', value: lead.consents?.commercial?.granted ? 'Acepta recibir novedades y ofertas' : 'No acepta recibir novedades ni ofertas' },
           { label: 'Recibida', value: new Date(lead.created_at).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' }) },

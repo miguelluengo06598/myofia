@@ -6,7 +6,7 @@ import { whatsappDigits } from '@/lib/contact';
 import type { Lead } from '@/app/portal/leads/context';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { statusMeta, statusOptions, timeAgo } from '@/components/portal/leadMeta';
-import LeadAnalysis, { PriorityTag } from '@/components/portal/LeadAnalysis';
+import LeadAnalysis, { DemoTag, PriorityTag } from '@/components/portal/LeadAnalysis';
 import { cn } from '@/lib/utils';
 
 interface LeadDetailModalProps {
@@ -107,6 +107,7 @@ export default function LeadDetailModal({ lead, onClose, accessToken, onChange, 
                   {meta.label}
                 </span>
                 <PriorityTag lead={lead} />
+                <DemoTag lead={lead} />
                 <span className="text-xs text-white/70">{timeAgo(lead.created_at)}</span>
               </div>
             </div>

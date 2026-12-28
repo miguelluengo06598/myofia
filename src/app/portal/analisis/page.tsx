@@ -6,7 +6,8 @@ import { useAuth } from '@/components/AuthContext';
 import { useLeadsContext } from '@/app/portal/leads/context';
 import { leadScore } from '@/components/portal/LeadAnalysis';
 import { EmptyState, Page, Panel, Skeleton } from '@/components/portal/ui';
-import { LEAD_SOURCE } from '@/lib/analisis/questions';
+import DemoSwitch from '@/components/portal/DemoSwitch';
+import { LEAD_SOURCES } from '@/lib/analisis/questions';
 import { priorityOf } from '@/lib/analisis/scoring';
 import type { FunnelSummary } from '@/lib/analisis/funnel';
 
@@ -38,7 +39,7 @@ export default function AnalisisStatsPage() {
     const row = (name: string) => { if (!map.has(name)) map.set(name, { visits: 0, leads: 0, high: 0, won: 0 }); return map.get(name)!; };
     if (!data) return [];
     Object.entries(data.visits).forEach(([name, n]) => { row(name).visits += n; });
-    leads.filter((l) => l.source === LEAD_SOURCE && l.created_at.slice(0, 10) >= data.since).forEach((l) => {
+    leads.filter((l) => LEAD_SOURCES.includes(l.source) && l.created_at.slice(0, 10) >= data.since).forEach((l) => {
       const r = row((l.attribution?.utm_campaign || '').slice(0, 80));
       const score = leadScore(l);
       r.leads += 1;
@@ -101,6 +102,19 @@ export default function AnalisisStatsPage() {
           </Panel>
         </>
       )}
+      {s && s.demo[0].hits > 0 && (
+        <Panel title="Demo interactiva" text="Cuántas visitas de /demo llegan a cada punto. El contacto y la cita de la demo son ficticios y no cuentan como solicitudes.">
+          <ol className="space-y-3 text-sm">
+            {s.demo.map((d) => (
+              <li key={d.label}>
+                <div className="flex justify-between gap-3"><span>{d.label}</span><span className="tabular-nums text-white/70">{d.hits} · <span className="text-white">{pct(d.hits, s.demo[0].hits)}</span></span></div>
+                <div className="mt-1.5 h-1.5 rounded-full bg-white/10 overflow-hidden"><div className="h-full bg-[var(--signal)]" style={{ width: `${Math.min(100, (d.hits / s.demo[0].hits) * 100)}%` }} /></div>
+              </li>
+            ))}
+          </ol>
+        </Panel>
+      )}
+      <DemoSwitch />
       {s && (s.videos > 0 || s.demoCtas > 0) && <p className="text-sm text-white/70">{s.videos} visitas abren algún vídeo · {s.demoCtas} piden el análisis desde la demostración del proceso</p>}
       <p className="text-[13px] text-white/70 max-w-2xl">Son recuentos anónimos por día. No se guarda quién es cada visita ni lo que contesta si no llega a enviar el formulario.</p>
     </Page>

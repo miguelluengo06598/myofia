@@ -45,8 +45,10 @@ export default function CookieConsent() {
 
   if (!open || NO_BANNER.some((p) => pathname.startsWith(p))) return null;
 
-  // En /analisis el cuestionario ocupa la derecha (o toda la pantalla del móvil): el aviso va a la izquierda y es más breve
-  const compact = pathname.startsWith('/analisis') && !custom;
+  // En /analisis y /demo hay algo que rellenar: el aviso va a la izquierda y es más breve. En /demo deja libre la barra de abajo
+  const inDemo = pathname.startsWith('/demo');
+  const besideForm = inDemo || pathname.startsWith('/analisis');
+  const compact = besideForm && !custom;
   const btn = 'px-4 py-2.5 rounded-full border border-[#16210e]/30 text-sm font-medium text-[#16210e] hover:bg-[#16210e]/5 transition-colors cursor-pointer';
 
   return (
@@ -54,7 +56,7 @@ export default function CookieConsent() {
       role="dialog"
       aria-modal="false"
       aria-labelledby="cookie-title"
-      className={`fixed inset-x-3 bottom-3 md:bottom-4 md:max-w-md z-[200] rounded-2xl border border-[#16210e]/20 bg-[#ffffff] shadow-2xl text-[#16210e] [color-scheme:light] ${pathname.startsWith('/analisis') ? 'md:left-4 md:right-auto' : 'md:left-auto md:right-4'} ${compact ? 'p-4' : 'p-5'}`}
+      className={`fixed inset-x-3 ${inDemo ? 'bottom-[80px]' : 'bottom-3 md:bottom-4'} md:max-w-md z-[200] rounded-2xl border border-[#16210e]/20 bg-[#ffffff] shadow-2xl text-[#16210e] [color-scheme:light] ${besideForm ? 'md:left-4 md:right-auto' : 'md:left-auto md:right-4'} ${compact ? 'p-4' : 'p-5'}`}
     >
       <h2 id="cookie-title" className="text-sm font-semibold mb-1.5">Tu privacidad</h2>
       <p className="text-xs text-[#16210e]/70 leading-relaxed">

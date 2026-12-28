@@ -24,7 +24,7 @@ export function track(event: FunnelEvent, attribution: Attribution = {}, step?: 
  * Conversiones para Meta: solo con el píxel cargado, es decir, con las cookies de publicidad aceptadas.
  * Sin respuestas ni datos personales. `id` evita contarla dos veces.
  */
-export function metaConversion(event: 'Lead' | 'Contact' | 'Schedule', id: string): void {
+export function metaConversion(event: 'Lead' | 'Contact' | 'Schedule', id: string, from: 'analisis' | 'demo' = 'analisis'): void {
   if (typeof window === 'undefined' || typeof window.fbq !== 'function') return;
-  metaTrackOnce(`${event}_${id}`, event, { content_name: 'analisis' });
+  metaTrackOnce(`${event}_${id}`, event, { content_name: from });
 }

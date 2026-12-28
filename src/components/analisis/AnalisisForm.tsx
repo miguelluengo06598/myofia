@@ -10,12 +10,14 @@ import {
 } from 'lucide-react';
 import {
   ADS, asksAboutAds, BUDGETS, EMPTY_ANSWERS, firstPendingStep, isStepDone, MANAGEMENT, normalizeAnswers, SECTOR_OTHER_MAX, SECTORS, SERVICES, TIMINGS,
-  TOTAL_STEPS, type Answers, type Option,
+  TOTAL_STEPS, type Answers, type Option, type SectorId,
 } from '@/lib/analisis/questions';
 import type { Recommendation } from '@/lib/analisis/recommendations';
 import { COUNTRIES, EMPTY_CONTACT, validateContact, type Contact, type ContactErrors } from '@/lib/analisis/contactFields';
 import { readAttribution, type Attribution } from '@/lib/analisis/attribution';
 import { metaConversion, track } from '@/lib/analisis/track';
+import type { FunnelEvent } from '@/lib/analisis/funnel';
+import type { DemoReport } from '@/lib/demo/report';
 import { FORM_ID, goToForm, inView } from './goToForm';
 import { onPrefill } from './shared';
 
@@ -59,7 +61,18 @@ function moveWithArrows(e: React.KeyboardEvent<HTMLDivElement>) {
   items[(i + dir + items.length) % items.length].focus();
 }
 
-export default function AnalisisForm({ booking, whatsapp }: { booking: string | null; whatsapp: string | null }) {
+/** Cómo se usa al final de /demo: empresa ya escrita, qué se ha probado y sus propios textos. */
+export interface FormDemo {
+  /** Empresa que configuró en la demo. null si usó la de ejemplo: entonces se pregunta todo. */
+  own: { company: string; sector: SectorId; sectorLabel: string } | null;
+  report: () => DemoReport;
+  submitLabel: string;
+}
+
+/** En /demo se miden otros eventos, para que el embudo de /analisis siga contando solo sus visitas. */
+const DEMO_EVENT: Partial<Record<FunnelEvent, FunnelEvent>> = { form_start: 'demo_form_start', form_submit: 'demo_form_submit', whatsapp_click: 'whatsapp_click', meeting_click: 'meeting_click' };
+
+export default function AnalisisForm({ booking, whatsapp, demo }: { booking: string | null; whatsapp: string | null; demo?: FormDemo }) {
   const calm = useReducedMotion();
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
@@ -83,13 +96,25 @@ export default function AnalisisForm({ booking, whatsapp }: { booking: string | 
   const attribution = useRef<Attribution>({});
   const phoneCheck = useRef<PhoneCheck | null>(null);
   const trap = useRef<HTMLInputElement>(null);
+  const own = demo?.own ?? null;
+  const ownKey = own ? `${own.company}|${own.sector}` : '';
+  /** Empresa de la demo ya confirmada o descartada: no se vuelve a preguntar */
+  const [settled, setSettled] = useState<{ key: string; mine: boolean }>({ key: '', mine: false });
+  const settledRef = useRef(settled);
+  const settle = (mine: boolean) => { settledRef.current = { key: ownKey, mine }; setSettled(settledRef.current); };
+  const asking = !!own && settled.key !== ownKey && !done;
+  const inDemo = !!demo;
+  const measure = useCallback((event: FunnelEvent, n?: number) => {
+    const e = inDemo ? DEMO_EVENT[event] : event;
+    if (e) track(e, attribution.current, n);
+  }, [inDemo]);
   const live = useRef({ answers, step, done: false });
   live.current = { answers, step, done: !!done };
 
   const save = useCallback((a: Answers, s: number) => {
     // Solo respuestas no personales, y solo mientras dure la pestaña
     try {
-      sessionStorage.setItem(STORE, JSON.stringify({ answers: a, step: s, id: submissionId.current, startedAt: startedAt.current, attribution: attribution.current }));
+      sessionStorage.setItem(STORE, JSON.stringify({ answers: a, step: s, id: submissionId.current, startedAt: startedAt.current, attribution: attribution.current, ...(settledRef.current.key && { settled: settledRef.current }) }));
     } catch { /* sin almacenamiento: sigue funcionando en memoria */ }
   }, []);
 
@@ -101,16 +126,21 @@ export default function AnalisisForm({ booking, whatsapp }: { booking: string | 
     setFailure('');
     setStep(next);
     save(a, next);
-    track('form_step_view', attribution.current, next + 1);
-  }, [save]);
+    measure('form_step_view', next + 1);
+  }, [save, measure]);
 
   // Al llegar: recupera lo contestado en esta pestaña y prepara el botón «Atrás» del navegador
   useEffect(() => {
-    let stored: { answers?: unknown; step?: number; id?: string; startedAt?: number; attribution?: Attribution } = {};
+    let stored: { answers?: unknown; step?: number; id?: string; startedAt?: number; attribution?: Attribution; settled?: { key?: unknown; mine?: unknown } } = {};
     try { stored = JSON.parse(sessionStorage.getItem(STORE) || '{}') ?? {}; } catch { /* nada guardado */ }
     const now = readAttribution(window.location.href, document.referrer.startsWith(window.location.origin) ? '' : document.referrer);
     attribution.current = now.utm_source || now.utm_campaign || !stored.attribution ? now : stored.attribution;
     submissionId.current = stored.id || uuid();
+    if (typeof stored.settled?.key === 'string') {
+      settledRef.current = { key: stored.settled.key, mine: stored.settled.mine === true };
+      setSettled(settledRef.current);
+      if (settledRef.current.mine) setContact((c) => ({ ...c, company: settledRef.current.key.split('|')[0] }));
+    }
     startedAt.current = stored.startedAt || 0;
     const a = normalizeAnswers(stored.answers);
     const at = Math.min(Math.max(0, Number(stored.step) || 0), firstPendingStep(a));
@@ -119,14 +149,14 @@ export default function AnalisisForm({ booking, whatsapp }: { booking: string | 
     setRevisiting(isStepDone(at, a));
     if (window.history.state?.analisis !== at) window.history.replaceState({ ...window.history.state, analisis: at, pushed: false }, '');
 
-    track('landing_view', attribution.current);
-    track('form_step_view', attribution.current, at + 1);
+    measure('landing_view');
+    measure('form_step_view', at + 1);
 
     const onPop = (e: PopStateEvent) => {
       const target = e.state?.analisis;
       if (typeof target !== 'number' || live.current.done || busy.current) return;
       const next = Math.min(target, firstPendingStep(live.current.answers));
-      if (next < live.current.step) track('form_back', attribution.current, live.current.step + 1);
+      if (next < live.current.step) measure('form_back', live.current.step + 1);
       if (next !== live.current.step) show(next, live.current.answers);
     };
     window.addEventListener('popstate', onPop);
@@ -134,7 +164,7 @@ export default function AnalisisForm({ booking, whatsapp }: { booking: string | 
       window.removeEventListener('popstate', onPop);
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [show]);
+  }, [show, measure]);
 
   // La demostración del proceso puede marcar servicios al pedir el análisis
   useEffect(() => onPrefill((services) => {
@@ -142,15 +172,15 @@ export default function AnalisisForm({ booking, whatsapp }: { booking: string | 
     const current = live.current.answers;
     const a = normalizeAnswers({ ...current, services: [...current.services, ...services] });
     if (!startedAt.current) startedAt.current = Date.now();
-    track('form_start', attribution.current);
+    measure('form_start');
     setAnswers(a);
     // Añadir un servicio puede dejar pendiente un paso ya pasado (la pregunta 3 cambia)
     const at = Math.min(live.current.step, firstPendingStep(a));
     if (at !== live.current.step) {
-      window.history.pushState({ analisis: at, pushed: true }, '');
+      window.history.pushState({ ...window.history.state, analisis: at, pushed: true }, '');
       show(at, a);
     } else { setRevisiting(isStepDone(at, a)); save(a, at); }
-  }), [show, save]);
+  }), [show, save, measure]);
 
   // La validación internacional pesa: se trae cuando ya se está cerca del último paso
   useEffect(() => {
@@ -178,22 +208,42 @@ export default function AnalisisForm({ booking, whatsapp }: { booking: string | 
 
   const start = () => {
     if (!startedAt.current) startedAt.current = Date.now();
-    track('form_start', attribution.current);
+    measure('form_start');
+  };
+
+  /** Es su empresa: se dan por contestados el sector y el nombre, y se sigue por lo primero que falte. */
+  const confirmOwn = () => {
+    if (!own) return;
+    start();
+    const a = normalizeAnswers({ ...answers, sector: own.sector, sectorOther: answers.sectorOther });
+    setAnswers(a);
+    setContact((c) => ({ ...c, company: own.company }));
+    settle(true);
+    window.history.replaceState({ ...window.history.state, analisis: firstPendingStep(a), pushed: false }, '');
+    show(firstPendingStep(a), a);
+  };
+  const rejectOwn = () => {
+    start();
+    const a = { ...answers, sector: null, sectorOther: '' };
+    setAnswers(a);
+    settle(false);
+    window.history.replaceState({ ...window.history.state, analisis: 0, pushed: false }, '');
+    show(0, a);
   };
 
   const advance = (a: Answers) => {
     const from = live.current.step;
     if (from >= LAST || !isStepDone(from, a)) return;
-    track('form_step_complete', attribution.current, from + 1);
+    measure('form_step_complete', from + 1);
     const next = from + 1;
-    window.history.pushState({ analisis: next, pushed: true }, '');
+    window.history.pushState({ ...window.history.state, analisis: next, pushed: true }, '');
     show(next, a);
   };
 
   const back = () => {
     if (window.history.state?.pushed) return window.history.back();
     const next = Math.max(0, step - 1);
-    track('form_back', attribution.current, step + 1);
+    measure('form_back', step + 1);
     window.history.replaceState({ ...window.history.state, analisis: next, pushed: false }, '');
     show(next, answers);
   };
@@ -238,7 +288,7 @@ export default function AnalisisForm({ booking, whatsapp }: { booking: string | 
     busy.current = true;
     setSending(true);
     setFailure('');
-    track('form_submit', attribution.current);
+    measure('form_submit');
     const abort = new AbortController();
     const limit = setTimeout(() => abort.abort(), 20_000);
     try {
@@ -253,6 +303,7 @@ export default function AnalisisForm({ booking, whatsapp }: { booking: string | 
           attribution: attribution.current,
           seconds: startedAt.current ? Math.round((Date.now() - startedAt.current) / 1000) : 0,
           extra: trap.current?.value || '',
+          ...(demo && { demo: demo.report() }),
         }),
       });
       const data = await res.json().catch(() => null);
@@ -262,7 +313,7 @@ export default function AnalisisForm({ booking, whatsapp }: { booking: string | 
         return;
       }
       try { sessionStorage.removeItem(STORE); } catch { /* ignore */ }
-      if (data.recommendations.length) metaConversion('Lead', submissionId.current);
+      if (data.recommendations.length) metaConversion('Lead', submissionId.current, inDemo ? 'demo' : 'analisis');
       setDone({ name: contact.name.trim().split(/\s+/)[0], recommendations: data.recommendations });
     } catch {
       setFailure(navigator.onLine === false
@@ -318,6 +369,16 @@ export default function AnalisisForm({ booking, whatsapp }: { booking: string | 
         {...props}
       />
       {errors[key] && <p id={`az-${key}-error`} className="az-error">{errors[key]}</p>}
+    </div>
+  );
+
+  const confirmScreen = own && (
+    <div>
+      {heading(`¿Preparamos la propuesta para ${own.company}?`, `Es la empresa que has usado en la demo, del sector «${own.sectorLabel}».`)}
+      <div className="az-opts">
+        <Choice option={{ id: 'si', label: 'Sí, es mi empresa' }} icon={Check} selected={false} onPick={confirmOwn} />
+        <Choice option={{ id: 'no', label: 'No, es para otra empresa' }} icon={ArrowRight} selected={false} onPick={rejectOwn} />
+      </div>
     </div>
   );
 
@@ -426,7 +487,7 @@ export default function AnalisisForm({ booking, whatsapp }: { booking: string | 
       {failure && <p role="alert" className="az-failure">{failure}</p>}
 
       <button type="submit" className="btn-main w-full mt-5" disabled={sending} aria-busy={sending}>
-        {sending ? <><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> Enviando…</> : <>Recibir mi análisis gratuito <ArrowRight className="w-4 h-4" aria-hidden="true" /></>}
+        {sending ? <><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> Enviando…</> : <>{demo?.submitLabel ?? 'Recibir mi análisis gratuito'} <ArrowRight className="w-4 h-4" aria-hidden="true" /></>}
       </button>
       <p className="mt-3 text-center text-sm text-[var(--soft)]">Sin compromiso. Nuestro equipo revisará tu solicitud.</p>
       <p className="mt-4 text-[13px] leading-relaxed text-[var(--soft)]">
@@ -437,8 +498,8 @@ export default function AnalisisForm({ booking, whatsapp }: { booking: string | 
   ];
 
   return (
-    <div id={FORM_ID} ref={rootRef} className="az-form" role="region" aria-label="Análisis gratuito">
-      {!done && (
+    <div id={FORM_ID} ref={rootRef} className="az-form" role="region" aria-label={demo ? 'Tu propuesta personalizada' : 'Análisis gratuito'}>
+      {!done && !asking && (
         <div className="az-form__top">
           <button type="button" onClick={back} className="az-back" hidden={step === 0} disabled={sending} aria-label="Volver a la pregunta anterior"><ArrowLeft className="w-5 h-5" aria-hidden="true" /></button>
           <div className="az-progress" role="progressbar" aria-label="Progreso" aria-valuemin={1} aria-valuemax={TOTAL_STEPS} aria-valuenow={step + 1} aria-valuetext={`Paso ${step + 1} de ${TOTAL_STEPS}`}>
@@ -451,7 +512,7 @@ export default function AnalisisForm({ booking, whatsapp }: { booking: string | 
         <div ref={bodyRef} className="az-form__body">
           <AnimatePresence mode="wait" initial={false} custom={dir}>
             <motion.div
-              key={done ? 'done' : step}
+              key={done ? 'done' : asking ? 'empresa' : step}
               custom={dir}
               variants={{
                 enter: (d: number) => ({ opacity: 0, x: calm ? 0 : 16 * d }),
@@ -482,12 +543,12 @@ export default function AnalisisForm({ booking, whatsapp }: { booking: string | 
                   )}
                   {(booking || whatsapp) && (
                     <div className="mt-6 flex flex-col sm:flex-row gap-3">
-                      {booking && <a href={booking} target="_blank" rel="noopener noreferrer" onClick={() => track('meeting_click', attribution.current)} className="btn-main flex-1"><CalendarCheck className="w-4 h-4" aria-hidden="true" /> Reservar una reunión</a>}
-                      {whatsapp && <a href={whatsapp} target="_blank" rel="noopener noreferrer" onClick={() => { track('whatsapp_click', attribution.current); metaConversion('Contact', submissionId.current); }} className="btn-glass flex-1"><MessageCircle className="w-4 h-4" aria-hidden="true" /> Hablar por WhatsApp</a>}
+                      {booking && <a href={booking} target="_blank" rel="noopener noreferrer" onClick={() => measure('meeting_click')} className="btn-main flex-1"><CalendarCheck className="w-4 h-4" aria-hidden="true" /> Reservar una reunión</a>}
+                      {whatsapp && <a href={whatsapp} target="_blank" rel="noopener noreferrer" onClick={() => { measure('whatsapp_click'); metaConversion('Contact', submissionId.current, inDemo ? 'demo' : 'analisis'); }} className="btn-glass flex-1"><MessageCircle className="w-4 h-4" aria-hidden="true" /> Hablar por WhatsApp</a>}
                     </div>
                   )}
                 </div>
-              ) : screens[step]}
+              ) : asking ? confirmScreen : screens[step]}
             </motion.div>
           </AnimatePresence>
         </div>

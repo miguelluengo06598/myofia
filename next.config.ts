@@ -7,6 +7,8 @@ const DEV_EVAL = process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'";
 const SUPABASE_ORIGIN = (() => {
   try { return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || '').origin; } catch { return 'https://*.supabase.co'; }
 })();
+// Comprobación anti-bots del chat de /demo: solo se permite si está configurada
+const TURNSTILE = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ? ' https://challenges.cloudflare.com' : '';
 const PROPOSAL_MEDIA_ORIGIN = 'https://pub-4a8b7991c2bb4b969b73e4e63ed1fa1b.r2.dev';
 
 const nextConfig: NextConfig = {
@@ -64,13 +66,13 @@ const nextConfig: NextConfig = {
         key: 'Content-Security-Policy',
         value: [
           "default-src 'self'",
-          `script-src 'self' 'unsafe-inline'${DEV_EVAL} https://connect.facebook.net`,
+          `script-src 'self' 'unsafe-inline'${DEV_EVAL} https://connect.facebook.net${TURNSTILE}`,
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data: blob: https:",
           "font-src 'self' data:",
           "media-src 'self' https://pub-e87160a916994231bb484c99e8e7ef01.r2.dev",
           `connect-src 'self' ${SUPABASE_ORIGIN} ${SUPABASE_ORIGIN.replace('https://', 'wss://')} https://www.facebook.com https://connect.facebook.net`,
-          "frame-src 'self'",
+          `frame-src 'self'${TURNSTILE}`,
           "object-src 'none'",
           "base-uri 'self'",
           "form-action 'self'",

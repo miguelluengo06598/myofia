@@ -6,6 +6,9 @@
 
 export const QUESTIONNAIRE_VERSION = '2026-12-v1';
 export const LEAD_SOURCE = 'landing_analisis_myofia';
+export const DEMO_SOURCE = 'demo_interactiva_myofia';
+/** Todo lo que entra por este cuestionario, desde /analisis o al final de /demo. */
+export const LEAD_SOURCES: string[] = [LEAD_SOURCE, DEMO_SOURCE];
 
 export interface Option<T extends string = string> { id: T; label: string }
 

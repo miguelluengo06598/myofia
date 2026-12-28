@@ -5,13 +5,14 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { checkRateLimit, isValidUUID, sanitizeString } from '@/lib/validation';
 import { notifyNewLead } from '@/lib/leadNotify';
 import { LEGAL } from '@/lib/legal';
-import { answerRows, firstPendingStep, LEAD_SOURCE, normalizeAnswers, QUESTIONNAIRE_VERSION, TOTAL_STEPS } from '@/lib/analisis/questions';
+import { answerRows, DEMO_SOURCE, firstPendingStep, LEAD_SOURCE, LEAD_SOURCES, normalizeAnswers, QUESTIONNAIRE_VERSION, TOTAL_STEPS } from '@/lib/analisis/questions';
 import { recommend } from '@/lib/analisis/recommendations';
 import { scoreAnswers } from '@/lib/analisis/scoring';
 import { normalizeAttribution } from '@/lib/analisis/attribution';
 import { EMPTY_CONTACT, validateContact, type Contact } from '@/lib/analisis/contactFields';
 import { toE164 } from '@/lib/analisis/phone';
 import { countFunnel, getScoring } from '@/lib/analisis/server';
+import { normalizeReport, reportRows } from '@/lib/demo/report';
 
 export const runtime = 'nodejs';
 
@@ -23,7 +24,8 @@ const RETRY = 'No hemos podido guardar tu solicitud. Tus respuestas siguen aquí
 
 const fail = (error: string, status: number, extra: object = {}) => NextResponse.json({ error, ...extra }, { status });
 
-// POST /api/public/analisis — solicitud completa del cuestionario de /analisis (sin sesión).
+// POST /api/public/analisis — solicitud completa del cuestionario, desde /analisis o al final de /demo (sin sesión).
+// Con `demo` (qué ha probado) la solicitud queda marcada como llegada desde la demo.
 // `submissionId` identifica el envío: repetirlo (doble clic, reintento sin conexión) nunca crea otra solicitud.
 export async function POST(req: NextRequest) {
   try {
@@ -75,7 +77,7 @@ export async function POST(req: NextRequest) {
     if (previous) return done();
 
     const since = new Date(Date.now() - 3600_000).toISOString();
-    const recent = () => supabaseAdmin.from('leads').select('id', { count: 'exact', head: true }).eq('source', LEAD_SOURCE).gte('created_at', since);
+    const recent = () => supabaseAdmin.from('leads').select('id', { count: 'exact', head: true }).in('source', LEAD_SOURCES).gte('created_at', since);
     const [{ count: total }, { count: sameEmail }] = await Promise.all([recent(), recent().ilike('email', contact.email.replace(/[\\%_]/g, (c) => `\\${c}`))]);
     if ((sameEmail ?? 0) >= MAX_PER_EMAIL) return fail('Ya hemos recibido tu solicitud. Te contactaremos pronto.', 429);
     if ((total ?? 0) >= MAX_PER_HOUR) return fail('Estamos recibiendo muchas solicitudes. Inténtalo de nuevo en unos minutos.', 429);
@@ -87,16 +89,18 @@ export async function POST(req: NextRequest) {
       return fail(RETRY, 503);
     }
 
+    const demo = normalizeReport(body.demo);
     const attribution = normalizeAttribution(body.attribution);
     const seconds = Math.min(3600, Math.max(0, Math.round(Number(body.seconds) || 0)));
     const score = scoreAnswers(answers, await getScoring(owner.id));
     const now = new Date().toISOString();
     // Resumen legible: es lo que ven los avisos, el buscador y el CSV
     const message = [
-      'ANÁLISIS GRATUITO',
+      demo ? 'PROPUESTA DESDE LA DEMO INTERACTIVA' : 'ANÁLISIS GRATUITO',
       ...answerRows(answers).map((r) => `${r.label}: ${r.value}`),
       ...(contact.website ? [`Web o Instagram: ${contact.website}`] : []),
       ...(contact.comments ? [`Comentarios: ${contact.comments}`] : []),
+      ...(demo ? reportRows(demo).map((r) => `Demo · ${r.label}: ${r.value}`) : []),
     ].join('\n');
 
     const lead = {
@@ -107,10 +111,10 @@ export async function POST(req: NextRequest) {
       .insert({
         ...lead,
         owner_id: owner.id,
-        source: LEAD_SOURCE,
+        source: demo ? DEMO_SOURCE : LEAD_SOURCE,
         website: contact.website || null,
         submission_id: submissionId,
-        questionnaire: { version: QUESTIONNAIRE_VERSION, answers, comments: contact.comments || null, recommendations, seconds },
+        questionnaire: { version: QUESTIONNAIRE_VERSION, answers, comments: contact.comments || null, recommendations, seconds, ...(demo && { demo }) },
         attribution,
         consents: {
           privacy: { informed: true, basis: 'medidas precontractuales', policy: LEGAL.updated, at: now },
@@ -130,7 +134,7 @@ export async function POST(req: NextRequest) {
 
     // Lo que no debe hacer esperar a la persona
     after(async () => {
-      await countFunnel('lead_created', { campaign: attribution.utm_campaign, ms: seconds * 1000 });
+      await countFunnel(demo ? 'demo_real_lead_created' : 'lead_created', { campaign: attribution.utm_campaign, ms: seconds * 1000 });
       await notifyNewLead(owner, { id: saved.id, ...lead }, req.url);
     });
     return done();

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Bot, CalendarCheck, Check, Pause, Play, RotateCcw, Search } from 'lucide-react';
 import { track } from '@/lib/analisis/track';
+import DemoLink from './DemoLink';
 import { goToForm } from './goToForm';
 import { prefillForm } from './shared';
 
@@ -196,8 +197,10 @@ export default function ProcessFilm() {
         ))}
       </ol>
 
-      <div className="text-center">
-        <button type="button" className="btn-main mt-10" onClick={() => { track('demo_cta'); prefillForm(['whatsapp', 'crm']); goToForm(); }}>
+      <div className="mt-10 flex flex-col items-center text-center">
+        <DemoLink />
+        <p className="az-hint mt-3">Personalízala con tu empresa. Sin registro.</p>
+        <button type="button" className="btn-glass mt-6" onClick={() => { track('demo_cta'); prefillForm(['whatsapp', 'crm']); goToForm(); }}>
           Quiero este sistema en mi empresa <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
         </button>
       </div>

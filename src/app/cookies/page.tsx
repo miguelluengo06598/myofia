@@ -38,6 +38,18 @@ export default function CookiesPage() {
             <td>Sesión / hasta cerrar sesión</td>
           </tr>
           <tr>
+            <td><code>myofia_demo</code></td>
+            <td>Técnica (propia)</td>
+            <td>Mantener tu conversación con el asistente de la demo interactiva y limitarla a una al día. Solo se guarda si usas la inteligencia artificial.</td>
+            <td>24 horas</td>
+          </tr>
+          <tr>
+            <td><code>demo</code> (sessionStorage)</td>
+            <td>Técnica (propia)</td>
+            <td>Recordar la empresa que has escrito en la demo interactiva y por qué fase vas. No incluye la conversación ni datos personales.</td>
+            <td>Hasta que cierras la pestaña</td>
+          </tr>
+          <tr>
             <td><code>myofia_pp_propuesta</code></td>
             <td>Técnica (propia)</td>
             <td>Recordar que has introducido la clave de una propuesta privada, para no pedírtela en cada visita.</td>
