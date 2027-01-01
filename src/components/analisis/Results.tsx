@@ -8,7 +8,7 @@ export default function Results() {
       <div className={`g-wrap az-exp ${metric ? 'az-exp--metric' : ''}`}>
         <div className="az-exp__lead">
           <p className="az-tag">EXPERIENCIA EN HIGH TICKET</p>
-          <h2 id="experiencia-title" className="az-exp__title">Trabajamos con empresas que venden servicios de <span className="text-[var(--lime)]">alto valor.</span></h2>
+          <h2 id="experiencia-title" className="az-exp__title">Trabajamos con empresas que venden servicios de <span className="g-mark">alto valor.</span></h2>
         </div>
         <p className="az-exp__text">Diseñamos estrategias de captación para empresas con procesos de venta consultiva, combinando publicidad, contenido audiovisual con IA y automatización comercial.</p>
         {metric && (

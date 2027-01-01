@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
-  ArrowLeft, ArrowRight, BriefcaseBusiness, CalendarCheck, CalendarClock, CalendarRange, Check, ChevronDown, Clapperboard, Compass, Ellipsis,
+  ArrowLeft, ArrowRight, BriefcaseBusiness, CalendarCheck, CalendarClock, CalendarPlus, CalendarRange, Check, ChevronDown, Clapperboard, Compass, Ellipsis,
   Facebook, GraduationCap, HardHat, HeartPulse, House, LayoutGrid, Layers, Loader2, MessageCircle, MessagesSquare, PhoneCall, Search, ShoppingBag,
   Sparkles, SquareKanban, Table2, Target, TrendingUp, UtensilsCrossed, Workflow, Zap, type LucideIcon,
 } from 'lucide-react';
@@ -18,6 +18,9 @@ import { readAttribution, type Attribution } from '@/lib/analisis/attribution';
 import { metaConversion, track } from '@/lib/analisis/track';
 import type { FunnelEvent } from '@/lib/analisis/funnel';
 import type { DemoReport } from '@/lib/demo/report';
+import { callIcs, callLabel, parseCall, type Call } from '@/lib/analisis/calls';
+import CallPicker from './CallPicker';
+import { chooseCall, refreshTaken, useCall } from './callStore';
 import { FORM_ID, goToForm, inView } from './goToForm';
 import { onPrefill } from './shared';
 
@@ -72,7 +75,8 @@ export interface FormDemo {
 /** En /demo se miden otros eventos, para que el embudo de /analisis siga contando solo sus visitas. */
 const DEMO_EVENT: Partial<Record<FunnelEvent, FunnelEvent>> = { form_start: 'demo_form_start', form_submit: 'demo_form_submit', whatsapp_click: 'whatsapp_click', meeting_click: 'meeting_click' };
 
-export default function AnalisisForm({ booking, whatsapp, demo }: { booking: string | null; whatsapp: string | null; demo?: FormDemo }) {
+/** `calls`: antes de las preguntas se elige día y hora para una llamada (landing /analisis). */
+export default function AnalisisForm({ booking, whatsapp, demo, calls = false }: { booking: string | null; whatsapp: string | null; demo?: FormDemo; calls?: boolean }) {
   const calm = useReducedMotion();
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
@@ -81,7 +85,10 @@ export default function AnalisisForm({ booking, whatsapp, demo }: { booking: str
   const [errors, setErrors] = useState<ContactErrors>({});
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState('');
-  const [done, setDone] = useState<{ name: string; recommendations: Recommendation[] } | null>(null);
+  const [done, setDone] = useState<{ name: string; recommendations: Recommendation[]; call: Call | null } | null>(null);
+  const { choice } = useCall();
+  const [changing, setChanging] = useState(false);
+  const choosing = calls && !done && (choice === null || changing);
   /** El paso ya estaba contestado al entrar: se ofrece «Continuar» para no obligar a volver a elegir */
   const [revisiting, setRevisiting] = useState(false);
 
@@ -304,17 +311,20 @@ export default function AnalisisForm({ booking, whatsapp, demo }: { booking: str
           seconds: startedAt.current ? Math.round((Date.now() - startedAt.current) / 1000) : 0,
           extra: trap.current?.value || '',
           ...(demo && { demo: demo.report() }),
+          ...(calls && { call: parseCall(choice) }),
         }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok) {
         if (data?.errors) showErrors(data.errors);
+        if (data?.slot) { chooseCall(null); void refreshTaken(); }
         setFailure(data?.error || 'No hemos podido enviarlo. Tus respuestas siguen aquí: inténtalo de nuevo.');
         return;
       }
       try { sessionStorage.removeItem(STORE); } catch { /* ignore */ }
       if (data.recommendations.length) metaConversion('Lead', submissionId.current, inDemo ? 'demo' : 'analisis');
-      setDone({ name: contact.name.trim().split(/\s+/)[0], recommendations: data.recommendations });
+      setDone({ name: contact.name.trim().split(/\s+/)[0], recommendations: data.recommendations, call: parseCall(data.call) });
+      if (calls) chooseCall(null);
     } catch {
       setFailure(navigator.onLine === false
         ? 'Parece que no tienes conexión. Tus respuestas siguen aquí: vuelve a enviarlo cuando la recuperes.'
@@ -382,6 +392,15 @@ export default function AnalisisForm({ booking, whatsapp, demo }: { booking: str
     </div>
   );
 
+  const callScreen = calls && (
+    <div>
+      {heading('¿Cuándo hablamos?', 'Elige día y hora. Después te hacemos unas preguntas rápidas para llegar a la llamada con tu caso estudiado.')}
+      {failure && <p role="alert" className="az-failure mb-5 mt-0!">{failure}</p>}
+      <CallPicker onPick={(c) => { setFailure(''); setChanging(false); chooseCall(c); }} />
+      {changing && <button type="button" className="btn-glass w-full mt-4" onClick={() => setChanging(false)}>Dejarlo como estaba</button>}
+    </div>
+  );
+
   const screens = [
     <div key="sector">
       {heading('¿A qué se dedica tu empresa?', 'Queremos conocer un poco mejor tu negocio.')}
@@ -436,13 +455,13 @@ export default function AnalisisForm({ booking, whatsapp, demo }: { booking: str
     </div>,
 
     <div key="timing">
-      {heading('¿Cuándo te gustaría empezar?', 'Para saber cuándo te viene mejor que hablemos.')}
+      {heading('¿Cuándo te gustaría empezar?', 'Así ajustamos los plazos de la propuesta.')}
       {single('timing', TIMINGS)}
       {revisiting && next()}
     </div>,
 
     <form key="contact" onSubmit={submit} noValidate aria-labelledby="az-title">
-      {heading('¡Ya casi lo tenemos!', 'Déjanos tus datos para preparar tu análisis personalizado.')}
+      {calls ? heading('¿A quién llamamos?', 'Déjanos tus datos para confirmarte la llamada.') : heading('¡Ya casi lo tenemos!', 'Déjanos tus datos para preparar tu análisis personalizado.')}
       <div className="grid gap-4 sm:grid-cols-2">
         {field('name', 'Nombre', { autoComplete: 'name', placeholder: 'Laura Martín', maxLength: 120 })}
         {field('company', 'Nombre de la empresa', { autoComplete: 'organization', placeholder: 'Clínica Marea', maxLength: 160 })}
@@ -487,19 +506,26 @@ export default function AnalisisForm({ booking, whatsapp, demo }: { booking: str
       {failure && <p role="alert" className="az-failure">{failure}</p>}
 
       <button type="submit" className="btn-main w-full mt-5" disabled={sending} aria-busy={sending}>
-        {sending ? <><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> Enviando…</> : <>{demo?.submitLabel ?? 'Recibir mi análisis gratuito'} <ArrowRight className="w-4 h-4" aria-hidden="true" /></>}
+        {sending ? <><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> Enviando…</> : <>{demo?.submitLabel ?? (calls ? 'Reservar mi llamada' : 'Recibir mi análisis gratuito')} <ArrowRight className="w-4 h-4" aria-hidden="true" /></>}
       </button>
-      <p className="mt-3 text-center text-sm text-[var(--soft)]">Sin compromiso. Nuestro equipo revisará tu solicitud.</p>
+      <p className="mt-3 text-center text-sm text-[var(--soft)]">{calls ? 'Gratis y sin compromiso. No te pedimos ninguna tarjeta.' : 'Sin compromiso. Nuestro equipo revisará tu solicitud.'}</p>
       <p className="mt-4 text-[13px] leading-relaxed text-[var(--soft)]">
         Usaremos tus datos para responder a esta solicitud. Puedes pedir que los borremos cuando quieras.{' '}
-        <Link href="/privacidad" target="_blank" className="underline underline-offset-4 hover:text-[var(--lime)]">Política de privacidad</Link>.
+        <Link href="/privacidad" target="_blank" className="underline underline-offset-4 hover:text-[var(--accent)]">Política de privacidad</Link>.
       </p>
     </form>,
   ];
 
   return (
-    <div id={FORM_ID} ref={rootRef} className="az-form" role="region" aria-label={demo ? 'Tu propuesta personalizada' : 'Análisis gratuito'}>
-      {!done && !asking && (
+    <div id={FORM_ID} ref={rootRef} className="az-form" role="region" aria-label={demo ? 'Tu propuesta personalizada' : calls ? 'Reserva tu llamada' : 'Análisis gratuito'}>
+      {calls && choice && !done && !choosing && (
+        <div className="az-slot">
+          <CalendarCheck aria-hidden="true" />
+          <p>{choice === 'libre' ? 'Te llamamos nosotros' : callLabel(choice)}</p>
+          <button type="button" disabled={sending} onClick={() => setChanging(true)}>{choice === 'libre' ? 'Elegir hora' : 'Cambiar'}</button>
+        </div>
+      )}
+      {!done && !asking && !choosing && (
         <div className="az-form__top">
           <button type="button" onClick={back} className="az-back" hidden={step === 0} disabled={sending} aria-label="Volver a la pregunta anterior"><ArrowLeft className="w-5 h-5" aria-hidden="true" /></button>
           <div className="az-progress" role="progressbar" aria-label="Progreso" aria-valuemin={1} aria-valuemax={TOTAL_STEPS} aria-valuenow={step + 1} aria-valuetext={`Paso ${step + 1} de ${TOTAL_STEPS}`}>
@@ -512,7 +538,7 @@ export default function AnalisisForm({ booking, whatsapp, demo }: { booking: str
         <div ref={bodyRef} className="az-form__body">
           <AnimatePresence mode="wait" initial={false} custom={dir}>
             <motion.div
-              key={done ? 'done' : asking ? 'empresa' : step}
+              key={done ? 'done' : asking ? 'empresa' : choosing ? 'llamada' : step}
               custom={dir}
               variants={{
                 enter: (d: number) => ({ opacity: 0, x: calm ? 0 : 16 * d }),
@@ -527,7 +553,16 @@ export default function AnalisisForm({ booking, whatsapp, demo }: { booking: str
                 <div>
                   <svg className="az-done" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="30" /><path d="M20 33.5l8.5 8.5L45 24.5" /></svg>
                   <h2 ref={arrive} tabIndex={-1} className="az-title mt-5">Gracias, {done.name}.</h2>
-                  <p className="g-soft mt-2 text-[15px]">Hemos recibido tu solicitud. Nuestro equipo revisará tus necesidades y se pondrá en contacto contigo para preparar una propuesta personalizada.</p>
+                  {done.call ? (
+                    <div className="az-date">
+                      <p>Hemos recibido tu petición de llamada</p>
+                      <p className="az-date__when">{callLabel(done.call)}</p>
+                      <p>Hora peninsular. Te escribiremos para confirmártela; si prefieres otra, dínoslo en ese mismo mensaje.</p>
+                      <a className="btn-glass mt-4" download="llamada-myofia.ics" href={`data:text/calendar;charset=utf-8,${encodeURIComponent(callIcs(done.call, submissionId.current))}`}><CalendarPlus className="w-4 h-4" aria-hidden="true" /> Añadir a mi calendario</a>
+                    </div>
+                  ) : (
+                    <p className="g-soft mt-2 text-[15px]">Hemos recibido tu solicitud. Nuestro equipo revisará tus necesidades y se pondrá en contacto contigo para preparar una propuesta personalizada.</p>
+                  )}
                   {done.recommendations.length > 0 && (
                     <>
                       <h3 className="mt-7 font-semibold">Estas son las áreas en las que podemos ayudarte.</h3>
@@ -541,14 +576,14 @@ export default function AnalisisForm({ booking, whatsapp, demo }: { booking: str
                       </ol>
                     </>
                   )}
-                  {(booking || whatsapp) && (
+                  {((booking && !done.call) || whatsapp) && (
                     <div className="mt-6 flex flex-col sm:flex-row gap-3">
-                      {booking && <a href={booking} target="_blank" rel="noopener noreferrer" onClick={() => measure('meeting_click')} className="btn-main flex-1"><CalendarCheck className="w-4 h-4" aria-hidden="true" /> Reservar una reunión</a>}
+                      {booking && !done.call && <a href={booking} target="_blank" rel="noopener noreferrer" onClick={() => measure('meeting_click')} className="btn-main flex-1"><CalendarCheck className="w-4 h-4" aria-hidden="true" /> Reservar una reunión</a>}
                       {whatsapp && <a href={whatsapp} target="_blank" rel="noopener noreferrer" onClick={() => { measure('whatsapp_click'); metaConversion('Contact', submissionId.current, inDemo ? 'demo' : 'analisis'); }} className="btn-glass flex-1"><MessageCircle className="w-4 h-4" aria-hidden="true" /> Hablar por WhatsApp</a>}
                     </div>
                   )}
                 </div>
-              ) : asking ? confirmScreen : screens[step]}
+              ) : asking ? confirmScreen : choosing ? callScreen : screens[step]}
             </motion.div>
           </AnimatePresence>
         </div>

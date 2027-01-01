@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import type { Lead } from '@/app/portal/leads/context';
 import { answerRows } from '@/lib/analisis/questions';
 import { parseWebsite } from '@/lib/analisis/contactFields';
+import { callLabel, dayParts, madrid } from '@/lib/analisis/calls';
 import { PRIORITY_LABEL, priorityOf } from '@/lib/analisis/scoring';
 import { reportRows } from '@/lib/demo/report';
 import { cn } from '@/lib/utils';
@@ -22,6 +23,14 @@ export function PriorityTag({ lead }: { lead: Lead }) {
 
 export function DemoTag({ lead }: { lead: Lead }) {
   return lead.questionnaire?.demo ? <span className="pn-tag shrink-0 border border-[var(--signal)]/50 text-[var(--signal)]">Ha probado la demo</span> : null;
+}
+
+/** Hora de llamada pedida en /analisis. Solo mientras está por delante. */
+export function CallTag({ lead }: { lead: Lead }) {
+  const call = lead.questionnaire?.call;
+  if (!call || `${call.date} ${call.time}` < madrid(new Date())) return null;
+  const p = dayParts(call.date);
+  return <span className="pn-tag shrink-0 border border-[var(--signal)]/50 text-[var(--signal)]">Llamada {p.short} {p.day} {p.month.slice(0, 3)}, {call.time}</span>;
 }
 
 const ORIGIN: Record<string, string> = { utm_campaign: 'Campaña', utm_source: 'Fuente', utm_medium: 'Medio', utm_content: 'Anuncio', utm_term: 'Término', referrer: 'Llegó desde' };
@@ -58,6 +67,13 @@ export default function LeadAnalysis({ lead, canEdit, saving, onSave }: { lead: 
           <h3 className="pn-title mb-2">Lo que ha probado en la demo</h3>
           <Rows rows={reportRows(q.demo)} />
           <p className="mt-2 text-[13px] text-white/70">El contacto y la cita de la demo son ficticios. No se guarda lo que escribió al asistente.</p>
+        </section>
+      )}
+      {q.call !== undefined && (
+        <section>
+          <h3 className="pn-title mb-2">Llamada</h3>
+          <Rows rows={[{ label: 'Hora pedida', value: q.call ? <><span className="inline-block first-letter:uppercase">{callLabel(q.call)}</span> (hora peninsular)</> : 'Sin hora: prefiere que le llaméis vosotros' }]} />
+          {q.call && <p className="mt-2 text-[13px] text-white/70">Confírmasela: la web le dice que le escribiréis. Si descartas la solicitud, esa hora vuelve a quedar libre.</p>}
         </section>
       )}
       <section>

@@ -31,7 +31,7 @@ export default function Hero({ businessName }: { businessName: string }) {
     <section className="min-h-[100svh] flex items-center pt-24 pb-12">
       <div className="g-wrap grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 items-center gap-8">
         <div className="glass p-6 sm:p-9 lg:col-span-7">
-          <h1 className="g-hero">Campañas con un CRM que <span className="text-[var(--lime)]">responde</span></h1>
+          <h1 className="g-hero">Campañas con un CRM que <span className="g-mark">responde</span></h1>
           <p className="g-soft mt-5 text-[17px] md:text-lg max-w-[54ch]">
             {businessName} monta tu sistema de captación: campañas en Meta y TikTok, un CRM a tu gusto y bots de WhatsApp que atienden a cada contacto.
           </p>
@@ -44,7 +44,7 @@ export default function Hero({ businessName }: { businessName: string }) {
         <div className="w-full max-w-[620px] mx-auto lg:col-span-5">
           <div ref={videos} className="relative aspect-[100/66]">
             {HERO_VIDEOS.map((ex, i) => (
-              <div key={ex.label} className={`absolute aspect-[9/16] overflow-hidden rounded-[20px] border border-[var(--glass-line)] bg-[var(--ink-hi)] shadow-[0_30px_60px_-30px_#000] ${PLACES[i]}`}>
+              <div key={ex.label} className={`absolute aspect-[9/16] overflow-hidden rounded-[20px] border border-[var(--glass-line)] bg-[var(--ink-hi)] shadow-[0_30px_60px_-30px_rgba(12,18,8,0.4)] ${PLACES[i]}`}>
                 <video src={ex.src} poster={ex.poster || undefined} muted loop playsInline preload="metadata" aria-label={`Anuncio de ejemplo: ${ex.label}`} className="w-full h-full object-cover" />
               </div>
             ))}

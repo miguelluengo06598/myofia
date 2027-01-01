@@ -6,7 +6,7 @@ import { SERVICES } from '@/lib/services';
 
 /** Pie de la web pública: cierre, enlaces y textos legales en una tarjeta de cristal. */
 export default function SiteFooter({ businessName }: { businessName: string }) {
-  const link = 'inline-flex items-center min-h-8 text-left hover:text-[var(--lime)] transition-colors cursor-pointer';
+  const link = 'inline-flex items-center min-h-8 text-left hover:text-[var(--accent)] transition-colors cursor-pointer';
   const web = [
     { href: '/#sistema', label: 'Cómo funciona' },
     { href: '/#ejemplos', label: 'Anuncios' },
@@ -26,15 +26,15 @@ export default function SiteFooter({ businessName }: { businessName: string }) {
 
         <div className="grid grid-cols-2 md:grid-cols-3 gap-8 py-9 text-[15px] text-[var(--soft)]">
           <nav aria-label="Servicios">
-            <h2 className="mb-2 font-semibold text-[#ecf2e0]">Servicios</h2>
+            <h2 className="mb-2 font-semibold text-[var(--text)]">Servicios</h2>
             <ul>{SERVICES.map((s) => <li key={s.id}><Link href={`/#${s.id}`} className={link}>{s.title}</Link></li>)}</ul>
           </nav>
           <nav aria-label="Web">
-            <h2 className="mb-2 font-semibold text-[#ecf2e0]">Myofia</h2>
+            <h2 className="mb-2 font-semibold text-[var(--text)]">Myofia</h2>
             <ul>{web.map((l) => <li key={l.href}><Link href={l.href} className={link}>{l.label}</Link></li>)}</ul>
           </nav>
           <nav aria-label="Legal">
-            <h2 className="mb-2 font-semibold text-[#ecf2e0]">Legal</h2>
+            <h2 className="mb-2 font-semibold text-[var(--text)]">Legal</h2>
             <ul>
               {LEGAL_LINKS.map((l) => <li key={l.href}><Link href={l.href} className={link}>{l.label}</Link></li>)}
               <li><CookieSettingsLink className={link} /></li>

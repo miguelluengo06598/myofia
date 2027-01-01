@@ -78,7 +78,7 @@ export default function FreeTrial() {
           <div className="relative min-w-0 p-6 sm:p-9 lg:p-11">
           {status === 'done' ? (
             <div role="status" className="py-12 text-center">
-              <CheckCircle2 className="w-12 h-12 mx-auto text-[var(--lime)]" aria-hidden="true" />
+              <CheckCircle2 className="w-12 h-12 mx-auto text-[var(--accent)]" aria-hidden="true" />
               <h3 className="text-2xl font-semibold mt-5">Solicitud enviada</h3>
               <p className="g-soft mt-3 max-w-sm mx-auto">
                 Hemos recibido tu petición. Te escribimos en menos de 24 h laborables para empezar con tu análisis.
@@ -141,7 +141,7 @@ export default function FreeTrial() {
               </div>
               {/* Señuelo para bots: las personas no lo ven */}
               <input name="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
-              {error && <p role="alert" className="text-sm text-[#ffb4a8]">{error}</p>}
+              {error && <p role="alert" className="text-sm text-[var(--bad)]">{error}</p>}
               <button type="submit" disabled={status === 'sending'} className="btn-main w-full sm:w-fit">
                 {status === 'sending' ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
                 Quiero mi análisis gratis

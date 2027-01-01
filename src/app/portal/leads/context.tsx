@@ -4,6 +4,7 @@ import { createContext, useContext } from 'react';
 import type { Answers } from '@/lib/analisis/questions';
 import type { Recommendation } from '@/lib/analisis/recommendations';
 import type { ScoreDetail } from '@/lib/analisis/scoring';
+import type { Call } from '@/lib/analisis/calls';
 import type { DemoReport } from '@/lib/demo/report';
 
 export interface Lead {
@@ -19,7 +20,7 @@ export interface Lead {
   created_at: string;
   /** Solo en las solicitudes de /analisis y /demo (`demo`: qué probó antes de pedir la propuesta) */
   website?: string | null;
-  questionnaire?: { version: string; answers: Answers; comments: string | null; recommendations: Recommendation[]; seconds: number; demo?: DemoReport } | null;
+  questionnaire?: { version: string; answers: Answers; comments: string | null; recommendations: Recommendation[]; seconds: number; demo?: DemoReport; call?: Call | null } | null;
   attribution?: Record<string, string> | null;
   consents?: { commercial?: { granted: boolean; at: string } } | null;
   score?: number | null;

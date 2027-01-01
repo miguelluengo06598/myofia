@@ -77,8 +77,8 @@ export default function SystemFlow() {
                       s.current
                         ? 'bg-[var(--lime)] text-[#0c1208]'
                         : s.done
-                          ? 'border border-[var(--lime)]/40 text-[var(--lime)]'
-                          : 'border border-dashed border-[rgba(236,242,224,0.35)] text-[var(--soft)]'
+                          ? 'border border-[var(--accent)]/50 text-[var(--accent)]'
+                          : 'border border-dashed border-[rgb(var(--fg)/0.35)] text-[var(--soft)]'
                     }`}
                   >
                     {s.name}

@@ -13,6 +13,8 @@ import { EMPTY_CONTACT, validateContact, type Contact } from '@/lib/analisis/con
 import { toE164 } from '@/lib/analisis/phone';
 import { countFunnel, getScoring } from '@/lib/analisis/server';
 import { normalizeReport, reportRows } from '@/lib/demo/report';
+import { callDays, callKey, callLabel, isFree, parseCall, type Call } from '@/lib/analisis/calls';
+import { takenCalls } from '@/lib/analisis/callsServer';
 
 export const runtime = 'nodejs';
 
@@ -67,14 +69,21 @@ export async function POST(req: NextRequest) {
     if (Object.keys(errors).length) return fail('Revisa los datos marcados', 400, { errors });
 
     const recommendations = recommend(answers);
-    const done = () => NextResponse.json({ ok: true, recommendations });
+    const done = (saved: Call | null) => NextResponse.json({ ok: true, recommendations, call: saved });
 
-    const { data: previous, error: lookupError } = await supabaseAdmin.from('leads').select('id').eq('submission_id', submissionId).maybeSingle();
+    const { data: previous, error: lookupError } = await supabaseAdmin.from('leads').select('id, questionnaire').eq('submission_id', submissionId).maybeSingle();
     if (lookupError) {
       console.error('Análisis: no se pudo consultar leads (¿falta migrations/2026-12-27-analisis.sql?):', lookupError.message);
       return fail(RETRY, 503);
     }
-    if (previous) return done();
+    // Repetida: se contesta con la hora que se guardó, no con la de ahora
+    if (previous) return done(parseCall(previous.questionnaire?.call));
+
+    // `call` solo llega desde /analisis: una hora, o null si prefiere que llamemos nosotros
+    const asksCall = body.call !== undefined && !body.demo;
+    const call = asksCall ? parseCall(body.call) : null;
+    if (asksCall && body.call !== null && !(call && isFree(call, callDays()))) return fail('Esa hora ya no está disponible. Elige otra: tus datos siguen aquí.', 409, { slot: true });
+    if (call && (await takenCalls())?.includes(callKey(call))) return fail('Esa hora se acaba de ocupar. Elige otra: tus datos siguen aquí.', 409, { slot: true });
 
     const since = new Date(Date.now() - 3600_000).toISOString();
     const recent = () => supabaseAdmin.from('leads').select('id', { count: 'exact', head: true }).in('source', LEAD_SOURCES).gte('created_at', since);
@@ -96,7 +105,8 @@ export async function POST(req: NextRequest) {
     const now = new Date().toISOString();
     // Resumen legible: es lo que ven los avisos, el buscador y el CSV
     const message = [
-      demo ? 'PROPUESTA DESDE LA DEMO INTERACTIVA' : 'ANÁLISIS GRATUITO',
+      demo ? 'PROPUESTA DESDE LA DEMO INTERACTIVA' : asksCall ? 'LLAMADA PEDIDA' : 'ANÁLISIS GRATUITO',
+      ...(asksCall ? [`Llamada: ${call ? `${callLabel(call)} (hora peninsular). Falta confirmarla` : 'sin hora elegida, prefiere que le llamemos'}`] : []),
       ...answerRows(answers).map((r) => `${r.label}: ${r.value}`),
       ...(contact.website ? [`Web o Instagram: ${contact.website}`] : []),
       ...(contact.comments ? [`Comentarios: ${contact.comments}`] : []),
@@ -114,7 +124,7 @@ export async function POST(req: NextRequest) {
         source: demo ? DEMO_SOURCE : LEAD_SOURCE,
         website: contact.website || null,
         submission_id: submissionId,
-        questionnaire: { version: QUESTIONNAIRE_VERSION, answers, comments: contact.comments || null, recommendations, seconds, ...(demo && { demo }) },
+        questionnaire: { version: QUESTIONNAIRE_VERSION, answers, comments: contact.comments || null, recommendations, seconds, ...(demo && { demo }), ...(asksCall && { call }) },
         attribution,
         consents: {
           privacy: { informed: true, basis: 'medidas precontractuales', policy: LEGAL.updated, at: now },
@@ -127,7 +137,7 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (error) {
-      if (error.code === '23505') return done(); // dos envíos a la vez: el otro ya la guardó
+      if (error.code === '23505') return done(call); // dos envíos a la vez: el otro ya la guardó
       console.error('Análisis: no se pudo guardar la solicitud:', error.message);
       return fail(RETRY, 500);
     }
@@ -135,9 +145,10 @@ export async function POST(req: NextRequest) {
     // Lo que no debe hacer esperar a la persona
     after(async () => {
       await countFunnel(demo ? 'demo_real_lead_created' : 'lead_created', { campaign: attribution.utm_campaign, ms: seconds * 1000 });
+      if (call) await countFunnel('call_requested', { campaign: attribution.utm_campaign });
       await notifyNewLead(owner, { id: saved.id, ...lead }, req.url);
     });
-    return done();
+    return done(call);
   } catch (err) {
     console.error('Análisis:', err);
     return fail(RETRY, 500);

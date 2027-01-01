@@ -91,7 +91,7 @@ export default function SiteNav({ businessName, items }: { businessName: string;
           <button
             ref={menuBtn}
             type="button"
-            className="lg:hidden grid place-items-center w-11 h-11 rounded-full cursor-pointer hover:bg-[rgba(236,242,224,0.1)]"
+            className="lg:hidden grid place-items-center w-11 h-11 rounded-full cursor-pointer hover:bg-[rgb(var(--fg)/0.1)]"
             aria-label={open === 'menu' ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={open === 'menu'}
             aria-controls="nav-menu"
@@ -108,7 +108,7 @@ export default function SiteNav({ businessName, items }: { businessName: string;
             {SERVICES.map(({ id, icon: Icon, title, short }) => (
               <li key={id}>
                 <Link href={`/#${id}`} className="gnav__card h-full" onClick={close}>
-                  <Icon className="w-6 h-6 text-[var(--lime)]" aria-hidden="true" />
+                  <Icon className="w-6 h-6 text-[var(--accent)]" aria-hidden="true" />
                   <span className="block mt-4 font-semibold">{title}</span>
                   <span className="block mt-1 text-sm g-soft">{short}</span>
                 </Link>
@@ -117,7 +117,7 @@ export default function SiteNav({ businessName, items }: { businessName: string;
           </ul>
           <div className="mt-2 pt-3 pb-1 px-4 border-t border-[var(--glass-line)] flex items-center justify-between gap-4 text-sm">
             <p className="g-soft">Todo junto forma un solo sistema: entregado montado o gestionado cada mes.</p>
-            <Link href="/#servicios" className="inline-flex items-center gap-2 font-semibold min-h-10 shrink-0 hover:text-[var(--lime)]" onClick={close}>
+            <Link href="/#servicios" className="inline-flex items-center gap-2 font-semibold min-h-10 shrink-0 hover:text-[var(--accent)]" onClick={close}>
               Ver los servicios <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           </div>
@@ -129,8 +129,8 @@ export default function SiteNav({ businessName, items }: { businessName: string;
           <ul className="pb-2 mb-2 border-b border-[var(--glass-line)]">
             {SERVICES.map(({ id, icon: Icon, title }) => (
               <li key={id}>
-                <Link href={`/#${id}`} className="flex items-center gap-3 min-h-12 px-3 rounded-xl font-medium hover:bg-[rgba(236,242,224,0.08)]" onClick={close}>
-                  <Icon className="w-5 h-5 text-[var(--lime)]" aria-hidden="true" /> {title}
+                <Link href={`/#${id}`} className="flex items-center gap-3 min-h-12 px-3 rounded-xl font-medium hover:bg-[rgb(var(--fg)/0.08)]" onClick={close}>
+                  <Icon className="w-5 h-5 text-[var(--accent)]" aria-hidden="true" /> {title}
                 </Link>
               </li>
             ))}
@@ -139,7 +139,7 @@ export default function SiteNav({ businessName, items }: { businessName: string;
         <ul>
           {[...links, { href: '/#contacto', label: 'Contacto' }, { href: '/auth', label: 'Acceder' }].map((it) => (
             <li key={it.href}>
-              <Link href={it.href} className="flex items-center min-h-12 px-3 rounded-xl hover:bg-[rgba(236,242,224,0.08)]" onClick={close}>{it.label}</Link>
+              <Link href={it.href} className="flex items-center min-h-12 px-3 rounded-xl hover:bg-[rgb(var(--fg)/0.08)]" onClick={close}>{it.label}</Link>
             </li>
           ))}
         </ul>

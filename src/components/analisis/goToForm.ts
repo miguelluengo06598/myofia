@@ -11,6 +11,8 @@ export function goToForm(focus = true) {
   const el = document.getElementById(FORM_ID);
   if (!el) return;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - HEADER, behavior: calm ? 'auto' : 'smooth' });
+  // Desde lejos se salta: cruzar toda la página en movimiento marea y retrasa
+  const far = Math.abs(el.getBoundingClientRect().top) > window.innerHeight * 2;
+  window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - HEADER, behavior: calm || far ? 'instant' : 'smooth' });
   if (focus) el.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
 }

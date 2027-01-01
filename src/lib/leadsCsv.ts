@@ -1,6 +1,7 @@
 import type { Lead } from '@/app/portal/leads/context';
 import { statusMeta } from '@/components/portal/leadMeta';
 import { answerRows } from '@/lib/analisis/questions';
+import { callLabel } from '@/lib/analisis/calls';
 import { PRIORITY_LABEL, priorityOf } from '@/lib/analisis/scoring';
 import { reportRows } from '@/lib/demo/report';
 
@@ -11,7 +12,7 @@ const safe = (v: string) => (/^[=@\t\r]|^[+-](?![\d\s()]+$)/.test(v) ? `'${v}` :
 
 /** Descarga todas las solicitudes como CSV compatible con Excel. */
 export function exportLeadsCsv(leads: Lead[]) {
-  const headers = ['Nombre', 'Email', 'Teléfono', 'Empresa', 'Estado', 'Mensaje', 'Notas', 'Recibida', 'Web o Instagram', ...ANSWERS, 'Puntuación', 'Prioridad', 'Campaña', 'Fuente', 'Acepta comunicaciones', 'Demo interactiva'];
+  const headers = ['Nombre', 'Email', 'Teléfono', 'Empresa', 'Estado', 'Mensaje', 'Notas', 'Recibida', 'Web o Instagram', ...ANSWERS, 'Puntuación', 'Prioridad', 'Campaña', 'Fuente', 'Acepta comunicaciones', 'Demo interactiva', 'Llamada'];
   const escape = (v: string) => `"${safe(v || '').replace(/"/g, '""')}"`;
   const rows = leads.map((l) => {
     const answers = l.questionnaire ? answerRows(l.questionnaire.answers) : [];
@@ -22,6 +23,7 @@ export function exportLeadsCsv(leads: Lead[]) {
       score === null ? '' : String(score), score === null ? '' : PRIORITY_LABEL[priorityOf(score, l.score_detail?.levels)],
       l.attribution?.utm_campaign || '', l.attribution?.utm_source || '', l.consents?.commercial ? (l.consents.commercial.granted ? 'Sí' : 'No') : '',
       l.questionnaire?.demo ? reportRows(l.questionnaire.demo).map((r) => `${r.label}: ${r.value}`).join('. ') : '',
+      l.questionnaire?.call ? `${callLabel(l.questionnaire.call)} (${l.questionnaire.call.date})` : l.questionnaire?.call === null ? 'Sin hora: llamar' : '',
     ].map(escape).join(',');
   });
   const csv = [headers.join(','), ...rows].join('\n');

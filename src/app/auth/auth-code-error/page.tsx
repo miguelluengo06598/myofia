@@ -21,7 +21,7 @@ export default function AuthErrorPage() {
   return (
     <AuthShell>
       <div className="space-y-6">
-        <TriangleAlert className="h-10 w-10 text-[#ffb4a8]" aria-hidden="true" />
+        <TriangleAlert className="h-10 w-10 text-[var(--bad)]" aria-hidden="true" />
 
         <h1>No hemos podido verificar el enlace</h1>
 

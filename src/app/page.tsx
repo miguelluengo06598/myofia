@@ -1,4 +1,5 @@
 import SiteFooter from '@/components/home/SiteFooter';
+import Scene from '@/components/home/Scene';
 import type { Metadata } from 'next';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 
@@ -46,7 +47,7 @@ export default async function HomePage() {
 
   return (
     <div className="home-root glass-site min-h-screen relative">
-      <div className="scene-light" aria-hidden="true" />
+      <Scene />
       <SiteNav businessName={businessName} />
 
       <main id="contenido" className="relative z-[2]">

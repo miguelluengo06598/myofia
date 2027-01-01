@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Scene from '@/components/home/Scene';
 import { ArrowLeft } from 'lucide-react';
 import KineticWordmark from '@/components/home/KineticWordmark';
 
@@ -6,7 +7,7 @@ import KineticWordmark from '@/components/home/KineticWordmark';
 export default function AuthShell({ businessName = 'myofia', children }: { businessName?: string; children: React.ReactNode }) {
   return (
     <div className="home-root glass-site min-h-screen flex flex-col">
-      <div className="scene-light" aria-hidden="true" />
+      <Scene />
       <header className="g-wrap pt-5 flex items-center justify-between gap-4">
         <Link href="/" aria-label={`${businessName}, ir a la web`}>
           <KineticWordmark name={businessName} className="text-xl" />

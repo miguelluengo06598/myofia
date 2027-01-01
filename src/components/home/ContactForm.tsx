@@ -76,7 +76,7 @@ export default function ContactForm() {
       </div>
       {/* Señuelo para bots: las personas no lo ven */}
       <input name="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
-      {error && <p role="alert" className="text-sm text-[#ffb4a8]">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--bad)]">{error}</p>}
       <button type="submit" disabled={status === 'sending'} className="btn-main w-full sm:w-fit">
         {status === 'sending' ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
         Enviar mensaje

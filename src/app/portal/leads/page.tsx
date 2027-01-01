@@ -21,10 +21,11 @@ import { useLeadsContext } from './context';
 import type { Lead } from './context';
 import { cn } from '@/lib/utils';
 import LeadDetailModal from '@/components/portal/LeadDetailModal';
-import { DemoTag, PriorityTag } from '@/components/portal/LeadAnalysis';
+import { CallTag, DemoTag, PriorityTag } from '@/components/portal/LeadAnalysis';
 import { statusMeta, timeAgo, whatsappUrl } from '@/components/portal/leadMeta';
 import { EmptyState, Page, Skeleton } from '@/components/portal/ui';
 import { exportLeadsCsv } from '@/lib/leadsCsv';
+import { callKey, callLabel, madrid } from '@/lib/analisis/calls';
 
 type StatusFilter = 'all' | Lead['status'];
 const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
@@ -117,6 +118,12 @@ export default function LeadsPage() {
   const filtered = sorted(status === 'all' ? scoped : scoped.filter((l) => l.status === status));
   const selected = selectedId ? leads.find((l) => l.id === selectedId) || null : null;
 
+  // Llamadas pedidas desde /analisis que aún no han pasado
+  const now = madrid(new Date());
+  const calls = leads
+    .flatMap((lead) => { const call = lead.questionnaire?.call; return call && lead.status !== 'lost' && callKey(call) >= now ? [{ lead, call }] : []; })
+    .sort((a, b) => callKey(a.call).localeCompare(callKey(b.call)));
+
   const actions = (
     <>
       <div className="hidden sm:flex gap-1" role="group" aria-label="Vista">
@@ -185,6 +192,7 @@ export default function LeadsPage() {
                     </span>
                   )}
                   <PriorityTag lead={lead} />
+                  <CallTag lead={lead} />
                   <DemoTag lead={lead} />
                 </div>
                 <div className="flex items-center gap-x-3 gap-y-0.5 text-sm text-white/70 mt-1 flex-wrap">
@@ -246,6 +254,23 @@ export default function LeadsPage() {
   return (
     <Page title="Solicitudes" subtitle="Lo que llega desde los formularios de la web" actions={actions}>
       {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
+
+      {calls.length > 0 && (
+        <section aria-labelledby="proximas" className="card-liquid rounded-2xl p-4">
+          <h2 id="proximas" className="pn-title">Próximas llamadas</h2>
+          <ul className="mt-2 divide-y divide-white/10">
+            {calls.slice(0, 6).map(({ lead, call }) => (
+              <li key={lead.id}>
+                <button onClick={() => setSelectedId(lead.id)} className="w-full min-h-11 py-2.5 flex flex-wrap items-baseline gap-x-4 gap-y-0.5 text-left text-sm cursor-pointer hover:text-[var(--signal)]">
+                  <span className="font-semibold tabular-nums first-letter:uppercase sm:w-56">{callLabel(call)}</span>
+                  <span className="text-white/70">{lead.name}{lead.company ? `, ${lead.company}` : ''}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {calls.length > 6 && <p className="text-[13px] text-white/70 mt-1">Y {calls.length - 6} más.</p>}
+        </section>
+      )}
 
       {/* Barra de filtros */}
       <div className="flex flex-col lg:flex-row lg:items-center gap-3 justify-between">

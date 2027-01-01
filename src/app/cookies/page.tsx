@@ -20,7 +20,7 @@ export default function CookiesPage() {
       </p>
 
       <H2>2. Qué usamos</H2>
-      <table>
+      <table tabIndex={0}>
         <thead>
           <tr><th>Nombre</th><th>Tipo</th><th>Finalidad</th><th>Duración</th></tr>
         </thead>

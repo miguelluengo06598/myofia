@@ -115,6 +115,7 @@ export default function AnalisisStatsPage() {
         </Panel>
       )}
       <DemoSwitch />
+      {s && s.callSlots > 0 && <p className="text-sm text-white/70">{s.callSlots} visitas eligen una hora de llamada · {s.calls} la piden de verdad</p>}
       {s && (s.videos > 0 || s.demoCtas > 0) && <p className="text-sm text-white/70">{s.videos} visitas abren algún vídeo · {s.demoCtas} piden el análisis desde la demostración del proceso</p>}
       <p className="text-[13px] text-white/70 max-w-2xl">Son recuentos anónimos por día. No se guarda quién es cada visita ni lo que contesta si no llega a enviar el formulario.</p>
     </Page>

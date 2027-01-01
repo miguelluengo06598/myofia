@@ -54,3 +54,16 @@ Sin configurar no aparecen. Tras cambiarlos hay que volver a desplegar.
 ## Pruebas
 
 Las pruebas locales con `.env.local` escriben en la base real. Usa otro proyecto de Supabase para probar envíos.
+
+## Reserva de llamada
+
+La página vende y termina en una llamada. El calendario aparece en la portada y al final, y comparten la hora elegida.
+
+- **Días, horas, duración, antelación y días cerrados:** `src/lib/analisis/calls.ts` (`CALL`). Es el único sitio donde se cambian. Todo va en hora peninsular.
+- **Recorrido:** elegir hora → 5 preguntas → datos de contacto. También se puede pedir que llame Myofia, sin hora.
+- **Dónde se guarda:** `leads.questionnaire.call` (`{ date, time }`, o `null` si prefiere que llamemos). No necesita migración.
+- **Horas ocupadas:** `GET /api/public/analisis/agenda` devuelve solo fechas y horas pedidas. Al enviar se comprueba de nuevo. Descartar una solicitud libera su hora.
+- **Límite conocido:** no está conectado a ningún calendario externo. Dos envíos en el mismo instante pueden coincidir, y por eso la web dice que la hora se confirma.
+- **Panel:** «Próximas llamadas» en Solicitudes, la hora en la ficha y una columna en el CSV.
+- **Medición:** `call_slot` (elige hora) y `call_requested` (solicitud guardada con hora). No se envía ningún evento nuevo a Meta.
+- Si se configura `NEXT_PUBLIC_BOOKING_URL`, el enlace externo solo se ofrece a quien no ha elegido hora.

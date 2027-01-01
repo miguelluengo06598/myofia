@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import Scene from '@/components/home/Scene';
 import SiteNav from '@/components/home/SiteNav';
 import SiteFooter from '@/components/home/SiteFooter';
 import { LEGAL, isPending } from '@/lib/legal';
@@ -26,7 +27,7 @@ export function H2({ children }: { children: ReactNode }) {
 export default function LegalPage({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="home-root glass-site min-h-screen">
-      <div className="scene-light" aria-hidden="true" />
+      <Scene />
       <SiteNav businessName={LEGAL.brand} items={LEGAL_LINKS.map((l) => ({ href: l.href, label: l.label.replace(' y condiciones', '') }))} />
 
       <main id="contenido" className="g-wrap relative z-[2] pt-28 md:pt-32">

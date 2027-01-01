@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Scene from '@/components/home/Scene';
 import PreloadFonts from '@/components/analisis/PreloadFonts';
 import DemoApp from '@/components/demo/DemoApp';
 import { bookingUrl, whatsappLink } from '@/lib/analisis/config';
@@ -19,7 +20,7 @@ export default function DemoPage() {
   return (
     <div className="home-root glass-site az min-h-screen relative">
       <PreloadFonts />
-      <div className="scene-light" aria-hidden="true" />
+      <Scene />
       <DemoApp brand={LEGAL.brand} booking={bookingUrl()} whatsapp={whatsappLink()} />
     </div>
   );

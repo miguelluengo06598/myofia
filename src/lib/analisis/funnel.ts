@@ -2,6 +2,8 @@
 export const FUNNEL_EVENTS = [
   'landing_view', 'form_start', 'form_step_view', 'form_step_complete', 'form_back', 'form_submit', 'lead_created',
   'whatsapp_click', 'meeting_click', 'meeting_booked', 'video_play', 'demo_cta',
+  // Llamadas de /analisis: hora elegida en el calendario y solicitud guardada con hora
+  'call_slot', 'call_requested',
   // Demo interactiva (/demo). Ninguno es una conversión: el contacto y la cita de la demo son ficticios.
   'demo_view', 'demo_start', 'demo_config_complete', 'demo_ad_view', 'demo_simulated_lead', 'demo_chat_start', 'demo_chat_complete',
   'demo_booking_simulated', 'demo_crm_view', 'demo_complete', 'demo_form_start', 'demo_form_submit', 'demo_real_lead_created',
@@ -9,7 +11,7 @@ export const FUNNEL_EVENTS = [
 export type FunnelEvent = (typeof FUNNEL_EVENTS)[number];
 
 /** Las solicitudes reales las cuenta solo el servidor, al guardar: el navegador no puede inventárselas. */
-export const CLIENT_EVENTS: readonly FunnelEvent[] = FUNNEL_EVENTS.filter((e) => e !== 'lead_created' && e !== 'demo_real_lead_created');
+export const CLIENT_EVENTS: readonly FunnelEvent[] = FUNNEL_EVENTS.filter((e) => e !== 'lead_created' && e !== 'demo_real_lead_created' && e !== 'call_requested');
 
 /** Recorrido de /demo, en orden, tal y como se lee en el panel. */
 export const DEMO_FUNNEL: { event: FunnelEvent; label: string }[] = [
@@ -36,6 +38,8 @@ export interface FunnelSummary {
   avgSeconds: number | null;
   videos: number;
   demoCtas: number;
+  callSlots: number;
+  calls: number;
   demo: { label: string; hits: number }[];
   steps: { name: string; views: number; done: number }[];
 }
@@ -52,6 +56,8 @@ export function summarizeFunnel(rows: FunnelRow[]): FunnelSummary {
     leads: sum('lead_created'),
     videos: sum('video_play'),
     demoCtas: sum('demo_cta'),
+    callSlots: sum('call_slot'),
+    calls: sum('call_requested'),
     demo: DEMO_FUNNEL.map((d) => ({ label: d.label, hits: sum(d.event) })),
     avgSeconds: hits ? Math.round(timed.reduce((t, r) => t + Number(r.ms_total), 0) / hits / 1000) : null,
     steps: STEP_NAMES.map((name, i) => ({ name, views: sum('form_step_view', i + 1), done: i === STEP_NAMES.length - 1 ? sum('lead_created') : sum('form_step_complete', i + 1) })),

@@ -15,7 +15,7 @@ const PROBLEMS = [
         <p className="mt-2 w-fit max-w-[90%] rounded-2xl rounded-tl-md bg-[#e4e8d8] text-[#0c1208] px-4 py-2.5 text-[15px]">Hola, ¿tenéis hueco esta semana?</p>
         <p className="mt-6 text-sm g-soft text-right">Miércoles, 10:12</p>
         <p className="mt-2 ml-auto w-fit max-w-[90%] rounded-2xl rounded-tr-md bg-[var(--lime)] text-[#0c1208] px-4 py-2.5 text-[15px]">¡Hola! Sí, ¿qué día te viene bien?</p>
-        <p className="mt-6 text-sm text-[#ffd27a]">Sin respuesta del contacto</p>
+        <p className="mt-6 text-sm text-[#7d5200]">Sin respuesta del contacto</p>
       </>
     ),
   },
@@ -36,7 +36,7 @@ const PROBLEMS = [
     visual: (
       <dl className="text-[15px]">
         {[['Mensajes recibidos', '38'], ['Personas atendidas', 'Sin apuntar'], ['Ventas', 'Sin apuntar'], ['Anuncio que funciona', 'No se sabe']].map(([a, b]) => (
-          <div key={a} className={row}><dt className="font-medium">{a}</dt><dd className={b === '38' ? 'tabular-nums' : 'text-[#ffd27a]'}>{b}</dd></div>
+          <div key={a} className={row}><dt className="font-medium">{a}</dt><dd className={b === '38' ? 'tabular-nums' : 'text-[#7d5200]'}>{b}</dd></div>
         ))}
       </dl>
     ),

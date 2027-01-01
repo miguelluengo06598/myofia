@@ -20,7 +20,7 @@ export default function PrivacidadPage() {
       </ul>
 
       <H2>2. Qué datos tratamos, para qué y con qué base legal</H2>
-      <table>
+      <table tabIndex={0}>
         <thead>
           <tr><th>Finalidad</th><th>Datos</th><th>Base legal</th></tr>
         </thead>
