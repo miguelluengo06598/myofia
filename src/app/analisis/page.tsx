@@ -8,6 +8,7 @@ import { LEGAL_LINKS } from '@/components/legal/LegalPage';
 import AnalisisForm from '@/components/analisis/AnalisisForm';
 import MeetingBooked from '@/components/analisis/MeetingBooked';
 import HeroBooking from '@/components/analisis/HeroBooking';
+import HeroStory from '@/components/analisis/HeroStory';
 import Method from '@/components/analisis/Method';
 import Offer from '@/components/analisis/Offer';
 import PlanStage from '@/components/analisis/PlanStage';
@@ -67,11 +68,11 @@ export default function AnalisisPage() {
         <section aria-labelledby="hero-title">
           <div className="g-wrap az-hero">
             <MeetingBooked />
-            <h1 id="hero-title" className="g-hero az-hero__title">Tu captación de clientes, de principio a fin.</h1>
             <div className="az-hero__text">
-              <p className="az-hero__lead">Diseñamos tu estrategia, creamos los vídeos, llevamos las campañas y montamos el asistente de WhatsApp y el CRM que atienden a quien llega.</p>
-              <p className="az-hero__offer">Cuéntanos tu caso en una llamada gratuita de {CALL.minutes} minutos y te decimos por dónde empezaríamos.</p>
+              <h1 id="hero-title" className="g-hero az-hero__title"><span>Tu próximo cliente</span> <span>está viendo anuncios.</span> <span><span className="g-mark">Que vea el tuyo.</span></span></h1>
+              <p className="az-hero__lead">Pensamos tu estrategia, creamos los vídeos, llevamos las campañas y montamos el WhatsApp y el CRM que convierten ese interés en una cita.</p>
             </div>
+            <HeroStory />
             <HeroBooking />
           </div>
         </section>

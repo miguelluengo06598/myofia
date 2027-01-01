@@ -7,13 +7,12 @@ import { track } from '@/lib/analisis/track';
 import VideoModal from './VideoModal';
 
 const total = PORTFOLIO.length;
-const NOTHING = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
 /**
  * Pantalla con un anuncio de PORTFOLIO: foto, clip mudo (public/media/<ad>-clip.mp4) y botón para verlo entero.
- * El clip se pide con la página ya cargada y solo si la pantalla está a la vista. `wide`: en móvil no se usa y no descarga nada.
+ * El clip se pide con la página ya cargada y solo si la pantalla está a la vista.
  */
-export default function AdClip({ ad, first = false, wide = false }: { ad: string; first?: boolean; wide?: boolean }) {
+export default function AdClip({ ad, first = false }: { ad: string; first?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [near, setNear] = useState(false);
@@ -43,11 +42,8 @@ export default function AdClip({ ad, first = false, wide = false }: { ad: string
 
   return (
     <div ref={box} className="az-clipbox">
-      <picture key={ad}>
-        {wide && <source media="(max-width: 639px)" srcSet={NOTHING} />}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/media/${ad}-400.webp`} alt="" width={400} height={711} decoding="async" {...(first ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })} />
-      </picture>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img key={ad} src={`/media/${ad}-400.webp`} alt="" width={400} height={711} decoding="async" {...(first ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })} />
       {near && <video key={`v-${ad}`} ref={video} src={`/media/${ad}-clip.mp4`} muted loop playsInline preload="auto" aria-hidden="true" tabIndex={-1} data-on={rolling === ad} onPlaying={() => setRolling(ad)} />}
       <button type="button" className="az-plan__watch" onClick={() => { setOpen(PORTFOLIO.findIndex((v) => v.id === ad)); track('video_play'); }}><Play aria-hidden="true" />Ver anuncio</button>
       {near && <button type="button" className="az-round az-plan__pause" onClick={() => setPaused((p) => !p)} aria-label={paused ? 'Reanudar el movimiento' : 'Pausar el movimiento'}>{paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}</button>}

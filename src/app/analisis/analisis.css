@@ -7,10 +7,8 @@
 
 /* ── Portada ── */
 .az-hero { display: grid; grid-template-columns: minmax(0, 1fr); padding-top: 92px; }
-.az .az-hero__title { font-size: clamp(1.75rem, 9vw, 4rem); line-height: 1.08; text-wrap: balance; }
-.az-hero__lead { margin-top: 16px; max-width: 44ch; font-size: 17px; line-height: 1.5; color: var(--soft); text-wrap: balance; }
-.az-hero__cta { width: 100%; margin-top: 20px; }
-.az-hero .az-hint { margin-top: 10px; }
+.az .az-hero__title { font-size: clamp(1.3rem, 6.8vw, 3.25rem); line-height: 1.16; } .az-hero__title > span { display: block; }
+.az-hero__lead { margin-top: 16px; max-width: 46ch; font-size: 17px; line-height: 1.5; color: var(--soft); text-wrap: balance; }
 
 /* Panel del plan: el único bloque de color pleno de la página */
 .az-plan { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 0 14px; margin-top: 26px; padding: 12px; border-radius: 28px; border: 1.5px solid #0c1208; background: var(--lime); color: #0c1208; animation: az-rise 0.8s var(--ease-out) backwards; }
@@ -41,7 +39,6 @@
 
 .az-tag { font-size: 11px; font-weight: 500; letter-spacing: 0; line-height: 1.5; color: var(--soft); margin-bottom: 12px; text-wrap: balance; }
 @media (min-width: 640px) {
-  .az-hero__cta { width: auto; } .az-hero .az-hint { text-align: left; }
   .az-plan { --v: 420px; grid-template-columns: auto minmax(0, 1fr); gap: 26px; padding: 14px; border-radius: 34px; }
   .az-plan__screen { grid-row: auto; align-self: stretch; aspect-ratio: auto; width: calc(var(--v) * 0.5625); min-height: var(--v); border-radius: 22px; }
   .az-plan__watch { left: 12px; right: auto; bottom: 12px; padding-inline: 14px 18px; border-radius: 999px; font-size: 14px; } .az-plan__pause { top: 10px; right: 10px; }
@@ -52,10 +49,9 @@
   .az-plan__list > div { display: grid; grid-template-columns: 124px minmax(0, 1fr); align-items: baseline; padding-block: clamp(9px, 1.5vh, 15px); } .az-plan__list dt { font-size: 15px; } .az-plan__list dd { font-size: 17px; }
 }
 @media (min-width: 1024px) {
-  .az-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 2.05fr); column-gap: clamp(32px, 4vw, 64px); padding-top: calc(65px + clamp(28px, 5.5vh, 60px)); }
-  .az-hero > :is(.az-booked, .az-hero__title) { grid-column: 1 / -1; }
-  .az .az-hero__title { font-size: clamp(2.6rem, 4.75vw, 4.5rem); line-height: 1.04; }
-  .az-hero__text { margin-top: clamp(24px, 4.4vh, 44px); } .az-hero__lead { margin-top: 6px; font-size: 18px; line-height: 1.55; } .az-hero__cta { margin-top: 28px; }
+  .az-hero { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: clamp(24px, 2.6vw, 40px); align-items: center; padding-top: calc(65px + clamp(20px, 3.6vh, 40px)); }
+  .az-hero > :is(.az-booked, .az-book) { grid-column: 1 / -1; }
+  .az .az-hero__title { font-size: clamp(2rem, 3.5vw, 3.1rem); } .az-hero__lead { margin-top: clamp(16px, 2.6vh, 26px); font-size: 19px; line-height: 1.55; }
   .az-plan { --v: clamp(380px, calc(100svh - 372px), 510px); margin-top: clamp(24px, 4.4vh, 44px); }
   .az-ask { padding-top: clamp(88px, 13vh, 136px); }
   .az-ask__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 600px); gap: clamp(40px, 6vw, 96px); align-items: start; } .az-ask__grid > * { margin: 0; } .az-ask__grid > :first-child { padding-top: 24px; }
@@ -77,13 +73,30 @@
 .az-cal__any { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; cursor: pointer; }
 .glass-site .az-book button:focus-visible { outline-color: var(--lime); }
 
-/* Portada con calendario */
-.az-hero__offer { margin-top: 12px; max-width: 44ch; font-size: 17px; line-height: 1.5; font-weight: 600; text-wrap: balance; }
-.az-book { background: #0c1208; color: var(--text); grid-template-columns: minmax(0, 1fr); padding: 18px 16px 8px; } .az-book__body { min-width: 0; } .az-book .az-book__screen { display: none; }
-@media (min-width: 640px) {
-  .az-book { --v: 440px; grid-template-columns: auto minmax(0, 1fr); padding: 14px; } .az-book .az-book__screen { display: block; } .az-book__body { align-self: center; padding: 6px 14px 0 0; } .az-book .az-plan__title { padding-top: 0; }
+/* Portada: el anuncio y lo que pasa después. Cada paso entra una vez y se queda */
+.az-hook { display: grid; grid-template-columns: 124px minmax(0, 1fr); align-items: center; margin-top: 22px; }
+.az-hook .az-hook__phone { grid-area: auto; width: auto; min-height: 0; aspect-ratio: 9 / 16; align-self: center; border: 3px solid #0c1208; } .az-hook .az-plan__pause { left: 6px; right: auto; }
+.az-hook__story { position: relative; z-index: 1; display: grid; justify-items: start; gap: 8px; margin-left: -14px; font-size: 14px; line-height: 1.35; }
+.az-hook__story li { padding: 10px 14px; border: 1.5px solid #0c1208; border-radius: 16px; background: #fff; color: #0c1208; animation: az-step 0.55s var(--ease-out) backwards; }
+@keyframes az-step { from { opacity: 0; transform: translate3d(-28px, 14px, 0) scale(0.92); } }
+.az-hook__story :is(.az-hook__lead, .az-hook__date) { display: flex; align-items: center; gap: 10px; } .az-hook__story b, .az-hook__story span { display: block; } .az-hook__story b { font-weight: 600; } .az-hook__story span { font-size: 13px; }
+.az-hook__story svg { flex-shrink: 0; width: 22px; height: 22px; }
+.az-hook__story .az-hook__lead { animation-delay: 0.9s; }
+.az-hook__story .az-hook__bot { margin-left: 24px; border-bottom-left-radius: 4px; background: var(--card-2); animation-delay: 1.9s; }
+.az-hook__story .az-hook__yes { justify-self: end; border-bottom-right-radius: 4px; background: var(--lime); font-weight: 500; animation-delay: 3s; }
+.az-hook__story .az-hook__date { margin-left: 24px; background: #0c1208; color: #ecf2e0; animation-delay: 3.9s; } .az-hook__date svg { color: var(--lime); }
+@media (min-width: 640px) { .az-hook { --v: 400px; grid-template-columns: auto minmax(0, 1fr); max-width: 620px; } .az-hook .az-plan__pause { left: 10px; } .az-hook .az-hook__phone { width: calc(var(--v) * 0.5625); border-width: 5px; border-radius: 34px; }
+  .az-hook__story { gap: 12px; margin-left: -30px; font-size: 16px; } .az-hook__story li { padding: 14px 18px; border-radius: 20px; } .az-hook__story span { font-size: 14px; } .az-hook__story svg { width: 26px; height: 26px; } .az-hook__story .az-hook__bot { margin-left: 48px; } .az-hook__story .az-hook__date { margin-left: 0; padding: 18px 24px 18px 20px; font-size: 18px; } }
+@media (min-width: 1024px) { .az-hook { --v: clamp(330px, calc(100svh - 385px), 520px); justify-self: end; width: 100%; margin-top: 0; } }
+
+/* Calendario de la portada, a todo el ancho */
+.az-book { margin-top: 24px; padding: 20px 16px 8px; border-radius: 28px; background: #0c1208; color: var(--text); animation: az-rise 0.8s var(--ease-out) backwards; }
+.az-book__text p { margin-top: 6px; font-size: 15px; line-height: 1.45; color: var(--soft); text-wrap: pretty; }
+@media (min-width: 640px) { .az-book { padding: 26px 28px 14px; border-radius: 34px; } }
+@media (min-width: 1024px) {
+  .az-book { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: clamp(28px, 3.5vw, 56px); margin-top: clamp(18px, 3vh, 32px); padding: 22px 28px 16px; } .az-book__text { align-self: center; }
+  .az-book .az-cal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(20px, 2.4vw, 36px); align-items: center; } .az-book .az-cal__times { grid-area: 1 / 2 / span 2; align-self: end; margin-top: 0; } .az-book .az-cal__note { margin-top: 0; } .az-book .az-cal__any { justify-self: start; }
 }
-@media (min-width: 1024px) { .az-hero__offer { margin-top: 20px; font-size: 18px; } .az-hero .az-book { --v: clamp(420px, calc(100svh - 372px), 500px); } }
 
 /* Hora elegida, encima de las preguntas */
 .az-slot { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 8px 6px 20px; border-radius: 27px 27px 0 0; background: var(--lime); color: #0c1208; } .az-slot svg { width: 20px; height: 20px; flex-shrink: 0; }

@@ -1,19 +1,19 @@
 'use client';
 
-import AdClip from './AdClip';
+import { CALL } from '@/lib/analisis/calls';
 import CallPicker from './CallPicker';
 import { chooseCall } from './callStore';
 import { goToForm } from './goToForm';
 
-/** Portada: un anuncio nuestro en marcha y, al lado, el calendario. Tocar una hora lleva a las preguntas con ella ya puesta. */
+/** Portada: el calendario a todo el ancho. Tocar una hora lleva a las preguntas con ella ya puesta. */
 export default function HeroBooking() {
   return (
-    <div className="az-plan az-book">
-      <div className="az-plan__screen az-book__screen"><AdClip ad="clinica" first wide /></div>
-      <div className="az-book__body">
+    <div className="az-book">
+      <div className="az-book__text">
         <h2 className="az-plan__title">Elige cuándo hablamos</h2>
-        <CallPicker onPick={(c) => { chooseCall(c); goToForm(false); }} />
+        <p>{CALL.minutes} minutos, gratis. Nos cuentas tu caso y te decimos por dónde empezaríamos.</p>
       </div>
+      <CallPicker onPick={(c) => { chooseCall(c); goToForm(false); }} />
     </div>
   );
 }
