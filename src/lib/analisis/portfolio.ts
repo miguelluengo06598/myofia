@@ -3,11 +3,14 @@
  * `<id>-720.mp4` (vídeo, solo se pide al reproducir), `<id>.webp` (portada) y `<id>-400.webp` (miniatura del abanico).
  */
 export const PORTFOLIO = [
-  { id: 'caducado', label: 'Formación', detail: 'Plano roto' },
+  { id: 'sin-grabarte', label: 'Myofia', detail: '¿Odias grabarte?' },
   { id: 'restaurante', label: 'Restaurante', detail: 'Presentación del local' },
-  { id: 'podcast', label: 'Formación', detail: 'Formato pódcast' },
+  { id: 'que-vendes', label: 'Myofia', detail: 'Dime qué vendes' },
   { id: 'clinica', label: 'Clínica estética', detail: 'Presentación a cámara' },
+  { id: 'microfono', label: 'Myofia', detail: 'Entrevista en la calle' },
+  { id: 'caducado', label: 'Formación', detail: 'Plano roto' },
   { id: 'ecommerce', label: 'Tienda online', detail: 'Producto en la calle' },
+  { id: 'podcast', label: 'Formación', detail: 'Formato pódcast' },
   { id: 'experiencia', label: 'Formación', detail: 'Historia con giro' },
 ] as const;
 

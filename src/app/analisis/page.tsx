@@ -112,7 +112,7 @@ export default function AnalisisPage() {
 
         <section className="g-section az-ads-section" aria-labelledby="anuncios-title">
           <div className="g-wrap text-center">
-            <h2 id="anuncios-title" className="g-title">Creatividad que capta la atención.</h2>
+            <h2 id="anuncios-title" className="g-title">Creatividades que ya funcionan en el mercado.</h2>
             <p className="g-soft mt-4 mx-auto max-w-[46ch] text-[17px]">Descubre algunos de nuestros anuncios creados con inteligencia artificial.</p>
           </div>
           <VideoFan videos={PORTFOLIO} />
