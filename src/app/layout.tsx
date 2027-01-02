@@ -7,6 +7,7 @@ import { AuthProvider } from '@/components/AuthContext';
 import { Suspense } from 'react';
 import CookieConsent from '@/components/CookieConsent';
 import MetaPixel from '@/components/MetaPixel';
+import GoogleAnalytics from '@/components/GoogleAnalytics';
 import WebAnalytics from '@/components/WebAnalytics';
 import StudioChrome from '@/components/studio/StudioChrome';
 
@@ -62,6 +63,7 @@ export default function RootLayout({
         </AuthProvider>
         <CookieConsent />
         <MetaPixel />
+        <GoogleAnalytics />
         <WebAnalytics />
         <StudioChrome />
       </body>

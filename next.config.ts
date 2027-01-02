@@ -9,11 +9,14 @@ const SUPABASE_ORIGIN = (() => {
 })();
 // Comprobación anti-bots del chat de /demo: solo se permite si está configurada
 const TURNSTILE = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ? ' https://challenges.cloudflare.com' : '';
+// Google Analytics de Myofia (el ID es público). Solo en la web publicada: las pruebas no ensucian las visitas
+const GA = (process.env.NEXT_PUBLIC_GA_ID || (process.env.VERCEL_ENV === 'production' ? 'G-QMEWRTH2E1' : '')).trim();
 const PROPOSAL_MEDIA_ORIGIN = 'https://pub-4a8b7991c2bb4b969b73e4e63ed1fa1b.r2.dev';
 
 const nextConfig: NextConfig = {
   // Acepta META_PIXEL_ID (sin prefijo) como alternativa: se incrusta en el navegador al compilar.
   env: {
+    NEXT_PUBLIC_GA_ID: GA,
     NEXT_PUBLIC_META_PIXEL_ID: (process.env.NEXT_PUBLIC_META_PIXEL_ID || process.env.META_PIXEL_ID || '').trim(),
   },
   devIndicators: false,
@@ -66,12 +69,12 @@ const nextConfig: NextConfig = {
         key: 'Content-Security-Policy',
         value: [
           "default-src 'self'",
-          `script-src 'self' 'unsafe-inline'${DEV_EVAL} https://connect.facebook.net${TURNSTILE}`,
+          `script-src 'self' 'unsafe-inline'${DEV_EVAL} https://connect.facebook.net${GA ? ' https://www.googletagmanager.com' : ''}${TURNSTILE}`,
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data: blob: https:",
           "font-src 'self' data:",
           "media-src 'self' https://pub-e87160a916994231bb484c99e8e7ef01.r2.dev",
-          `connect-src 'self' ${SUPABASE_ORIGIN} ${SUPABASE_ORIGIN.replace('https://', 'wss://')} https://www.facebook.com https://connect.facebook.net`,
+          `connect-src 'self' ${SUPABASE_ORIGIN} ${SUPABASE_ORIGIN.replace('https://', 'wss://')} https://www.facebook.com https://connect.facebook.net${GA ? ' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com' : ''}`,
           `frame-src 'self'${TURNSTILE}`,
           "object-src 'none'",
           "base-uri 'self'",

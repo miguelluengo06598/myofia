@@ -74,7 +74,7 @@ export default function CookieConsent() {
           </label>
           <label className="flex items-start gap-3 cursor-pointer">
             <input type="checkbox" checked={analytics} onChange={(e) => setAnalytics(e.target.checked)} className="mt-0.5 accent-[var(--signal)]" />
-            <span><strong className="text-[#16210e]">Análisis</strong> — medir visitas para mejorar la web.</span>
+            <span><strong className="text-[#16210e]">Análisis</strong> — medir visitas para mejorar la web (Google Analytics).</span>
           </label>
           <label className="flex items-start gap-3 cursor-pointer">
             <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} className="mt-0.5 accent-[var(--signal)]" />

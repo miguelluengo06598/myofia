@@ -10,7 +10,7 @@ export interface ConsentState {
   ts: number;
 }
 
-export const CONSENT_VERSION = 1;
+export const CONSENT_VERSION = 2; // 2: se añade Google Analytics
 export const CONSENT_KEY = 'cookie_consent';
 export const CONSENT_EVENT = 'cookie-consent-change';
 export const OPEN_SETTINGS_EVENT = 'open-cookie-settings';

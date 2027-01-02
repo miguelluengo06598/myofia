@@ -52,8 +52,8 @@ export default function PrivacidadPage() {
           </tr>
           <tr>
             <td>Medir el rendimiento de la web y de nuestros anuncios</td>
-            <td>Estadísticas anónimas y agregadas de visitas y de los pasos completados en los formularios (sin cookies) e identificadores de publicidad (solo si aceptas esas cookies)</td>
-            <td>Interés legítimo (art. 6.1.f) para las estadísticas anónimas; tu consentimiento (art. 6.1.a) para la publicidad, que puedes retirar en cualquier momento</td>
+            <td>Estadísticas anónimas y agregadas de visitas y de los pasos completados en los formularios (sin cookies) e identificadores de análisis y de publicidad (solo si aceptas esas cookies)</td>
+            <td>Interés legítimo (art. 6.1.f) para las estadísticas anónimas; tu consentimiento (art. 6.1.a) para las cookies de análisis y de publicidad, que puedes retirar en cualquier momento</td>
           </tr>
           <tr>
             <td>Ofrecerte la demostración del asistente de inteligencia artificial y evitar que se abuse de ella</td>
@@ -78,6 +78,7 @@ export default function PrivacidadPage() {
         <li><strong>Supabase</strong> y el proveedor de alojamiento de la Web (p. ej. Vercel) — almacenamiento de datos, hospedaje y estadísticas anónimas de visitas.</li>
         <li><strong>Anthropic</strong> — genera las respuestas de la demostración del asistente de inteligencia artificial, solo si la usas.</li>
         <li><strong>Cloudflare</strong> (Turnstile) — comprueba que quien usa esa demostración es una persona.</li>
+        <li><strong>Google</strong> (Google Analytics) — estadísticas de uso de la web, solo si aceptas las cookies de análisis.</li>
         <li>Proveedor de correo electrónico transaccional — envío de avisos, facturas e invitaciones.</li>
         <li>Herramientas de comunicación que utilices para hablar con nosotros (WhatsApp, Telegram, videollamadas), bajo sus propias políticas.</li>
         <li>Asesoría fiscal y contable, y las Administraciones públicas cuando la ley lo exija.</li>
