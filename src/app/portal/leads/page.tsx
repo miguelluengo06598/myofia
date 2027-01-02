@@ -22,6 +22,7 @@ import type { Lead } from './context';
 import { cn } from '@/lib/utils';
 import LeadDetailModal from '@/components/portal/LeadDetailModal';
 import { CallTag, DemoTag, PriorityTag } from '@/components/portal/LeadAnalysis';
+import LeadPdfButton from '@/components/portal/LeadPdfButton';
 import { statusMeta, timeAgo, whatsappUrl } from '@/components/portal/leadMeta';
 import { EmptyState, Page, Skeleton } from '@/components/portal/ui';
 import { exportLeadsCsv } from '@/lib/leadsCsv';
@@ -207,7 +208,7 @@ export default function LeadsPage() {
             {!compact && lead.message && <p className="text-sm text-white/70 line-clamp-1 mt-2">{lead.questionnaire ? lead.message.split('\n').slice(1).join(' · ') : lead.message}</p>}
           </button>
 
-          {!compact && (lead.phone || lead.email || (step?.next)) && (
+          {!compact && (
             <div className="flex items-center gap-0.5 px-2 pb-2 sm:py-2 sm:pl-0 shrink-0">
               {lead.phone && (
                 <a href={`tel:${lead.phone}`} aria-label={`Llamar a ${lead.name}`} className="pn-icon-btn">
@@ -224,6 +225,7 @@ export default function LeadsPage() {
                   <Mail className="w-4 h-4" />
                 </a>
               )}
+              <LeadPdfButton lead={lead} compact />
               {canEdit && lead.status === 'new' && (
                 <button
                   onClick={() => move(lead, 'contacted')}

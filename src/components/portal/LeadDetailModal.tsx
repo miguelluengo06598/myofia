@@ -7,6 +7,7 @@ import type { Lead } from '@/app/portal/leads/context';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { statusMeta, statusOptions, timeAgo } from '@/components/portal/leadMeta';
 import LeadAnalysis, { DemoTag, PriorityTag } from '@/components/portal/LeadAnalysis';
+import LeadPdfButton from '@/components/portal/LeadPdfButton';
 import { cn } from '@/lib/utils';
 
 interface LeadDetailModalProps {
@@ -125,6 +126,7 @@ export default function LeadDetailModal({ lead, onClose, accessToken, onChange, 
               ))}
             </div>
           )}
+          <div className="mt-2"><LeadPdfButton lead={{ ...lead, notes }} /></div>
         </div>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
